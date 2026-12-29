@@ -1,7 +1,7 @@
 (function () {
   var CONFIG = window.JURAGAN_CONFIG;
   var PACKAGES = window.JURAGAN_PACKAGES;
-  var BRAND = CONFIG.brand;
+  var QRIS = CONFIG.qris;
   var WA_CONFIG = CONFIG.wa;
   var STORAGE_KEY = CONFIG.storageKey;
   var GAMES_META = CONFIG.gamesMeta;
@@ -11,6 +11,12 @@
   var timerInterval = null;
   var activeInvoice = "";
   var lastLookup = { player_id: "", phone: "" };
+
+  function notifyTelegram(eventType, tx) {
+    if (window.JURAGAN_TELEGRAM && typeof window.JURAGAN_TELEGRAM.notify === "function") {
+      window.JURAGAN_TELEGRAM.notify(eventType, tx);
+    }
+  }
 
   function getWaUrl(text) {
     return "https://wa.me/" + WA_CONFIG.number + "?text=" + encodeURIComponent(text || WA_CONFIG.csText);
@@ -28,7 +34,7 @@
     var s = size || 40;
     var accent = isHiggs ? "#10B981" : "#F59E0B";
     var accent2 = isHiggs ? "#34D399" : "#FDE68A";
-    var shortTxt = String(code || BRAND.shortName).replace(/KARTU|Koin|Emas|-/gi, "").trim().slice(0, 5);
+    var shortTxt = String(code || CONFIG.brand.shortName).replace(/KARTU|Koin|Emas|-/gi, "").trim().slice(0, 5);
     return (
       '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex:0 0 ' + s + 'px;border-radius:12px;">' +
         '<rect width="48" height="48" rx="12" fill="#0B1120"/>' +
@@ -47,7 +53,7 @@
     clearTimeout(window.__tbToastTimer);
     window.__tbToastTimer = setTimeout(function () {
       el.classList.remove("is-visible");
-    }, 3000);
+    }, 3200);
   }
 
   function formatIdr(num) {
@@ -83,17 +89,20 @@
 
   function updateTransaction(inv, patch) {
     var list = getTransactions();
+    var updated = null;
     for (var i = 0; i < list.length; i++) {
       if (list[i].invoice === inv) {
         Object.keys(patch).forEach(function (k) {
           list[i][k] = patch[k];
         });
+        updated = list[i];
       }
     }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     } catch (e) {}
     updateTxBadge();
+    return updated;
   }
 
   function updateTxBadge() {
@@ -108,97 +117,20 @@
     }
   }
 
-  function generateQrSvg(payloadText) {
-    var text = String(payloadText || "JURAGAN-STORE-OFFICIAL");
-    if (typeof window.qrcode === "function") {
-      try {
-        var qr = window.qrcode(0, "M");
-        qr.addData(text);
-        qr.make();
-        var count = qr.getModuleCount();
-        var cell = 6;
-        var margin = 12;
-        var totalSize = count * cell + margin * 2;
-        var rects = ['<rect width="' + totalSize + '" height="' + totalSize + '" fill="#FFFFFF"/>'];
-        for (var r = 0; r < count; r++) {
-          for (var c = 0; c < count; c++) {
-            if (qr.isDark(r, c)) {
-              rects.push('<rect x="' + (margin + c * cell) + '" y="' + (margin + r * cell) + '" width="' + cell + '" height="' + cell + '" rx="1.2" fill="#0F172A"/>');
-            }
-          }
-        }
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + totalSize + ' ' + totalSize + '" width="184" height="184" aria-label="QR Code Juragan Store">' + rects.join("") + '</svg>';
-      } catch (e) {}
-    }
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 184" width="184" height="184"><rect width="184" height="184" fill="#FFFFFF"/><text x="92" y="96" text-anchor="middle" font-size="13" font-weight="bold" fill="#0F172A">JURAGAN STORE QR</text></svg>';
-  }
-
-  function buildQrCard(opts) {
-    var payload = opts.payload || "JURAGAN-STORE-OFFICIAL";
-    var title = opts.title || BRAND.qrTitle;
-    var badge = opts.badge || "OTOMATIS";
-    var subtitle = opts.subtitle || BRAND.qrFooter;
-    var filename = opts.filename || "juragan-store-qr.png";
-    var cardId = "qrCard_" + Math.random().toString(36).slice(2, 8);
-
+  function buildStaticQrisCard() {
     return (
-      '<div class="tb-qr-card" id="' + cardId + '">' +
-        '<div class="tb-qr-head"><span>' + escapeHtml(title) + '</span><span class="tb-qr-pill">' + escapeHtml(badge) + '</span></div>' +
-        '<div class="tb-qr-svg-wrap">' + generateQrSvg(payload) + '<div class="tb-qr-center">' + BRAND.qrCenter + '</div></div>' +
-        '<div class="tb-qr-foot">' + escapeHtml(subtitle) + '</div>' +
+      '<div class="tb-qris-static-wrap">' +
+        '<img src="' + escapeHtml(QRIS.image) + '" alt="QRIS Resmi ' + escapeHtml(QRIS.merchantName) + '" class="tb-qris-static-img">' +
       '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">' +
-        '<button type="button" class="tb-btn tb-btn-secondary" style="padding:8px 14px;font-size:12px;" data-qr-download="' + cardId + '" data-qr-filename="' + escapeHtml(filename) + '"><i class="bi bi-download"></i> Unduh QR</button>' +
-        '<button type="button" class="tb-btn tb-btn-secondary" style="padding:8px 14px;font-size:12px;" data-qr-copy="' + escapeHtml(payload) + '"><i class="bi bi-qr-code"></i> Salin Kode QR</button>' +
+      '<div style="font-size:12px;color:var(--tb-muted);margin-top:10px;">' +
+        escapeHtml(QRIS.merchantName) + ' &bull; NMID: <b>' + escapeHtml(QRIS.nmid) + '</b>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;">' +
+        '<a href="' + escapeHtml(QRIS.image) + '" download="' + escapeHtml(QRIS.downloadName) + '" class="tb-btn tb-btn-secondary" style="padding:9px 16px;font-size:12px;">' +
+          '<i class="bi bi-download"></i> Unduh Gambar QRIS' +
+        '</a>' +
       '</div>'
     );
-  }
-
-  function bindQrActions(root) {
-    if (!root) return;
-    root.querySelectorAll("[data-qr-copy]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var val = btn.getAttribute("data-qr-copy") || "";
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(val);
-        }
-        showToast("Kode QR berhasil disalin!");
-      });
-    });
-    root.querySelectorAll("[data-qr-download]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var card = document.getElementById(btn.getAttribute("data-qr-download"));
-        var filename = btn.getAttribute("data-qr-filename") || "juragan-store-qr.png";
-        if (!card) return;
-        var svg = card.querySelector("svg");
-        if (!svg) return;
-        var xml = new XMLSerializer().serializeToString(svg);
-        var svg64 = btoa(unescape(encodeURIComponent(xml)));
-        var img = new Image();
-        img.onload = function () {
-          var canvas = document.createElement("canvas");
-          canvas.width = 480;
-          canvas.height = 540;
-          var ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.fillStyle = "#0F172A";
-          ctx.font = "bold 20px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(BRAND.qrOfficialLabel, 240, 42);
-          ctx.drawImage(img, 50, 64, 380, 380);
-          ctx.fillStyle = "#475569";
-          ctx.font = "bold 14px sans-serif";
-          ctx.fillText(filename.replace(/\.png$/i, "").toUpperCase(), 240, 485);
-          var link = document.createElement("a");
-          link.download = filename;
-          link.href = canvas.toDataURL("image/png");
-          link.click();
-          showToast("QR berhasil diunduh!");
-        };
-        img.src = "data:image/svg+xml;base64," + svg64;
-      });
-    });
   }
 
   function normalizeRoute(hash) {
@@ -229,17 +161,17 @@
           '<div class="tb-banner-slide tb-banner-slide--gold">' +
             '<div>' +
               '<span class="tb-banner-eyebrow"><i class="bi bi-stars"></i> Juragan Store Official</span>' +
-              '<h1 class="tb-banner-title">Top Up &amp; Bongkar Chip Otomatis 24 Jam</h1>' +
-              '<p class="tb-banner-desc">Layanan resmi Juragan Store untuk Royal Dream &amp; Higgs Domino dengan proses cepat dan pembayaran QRIS instan.</p>' +
+              '<h1 class="tb-banner-title">Top Up &amp; Bongkar Chip Cepat 24 Jam</h1>' +
+              '<p class="tb-banner-desc">Layanan resmi Juragan Store untuk Royal Dream &amp; Higgs Domino dengan pembayaran QRIS resmi dan konfirmasi langsung ke Admin.</p>' +
               '<div class="tb-hero-actions" style="margin-bottom:0;">' +
                 '<a href="#royal-dream" class="tb-btn tb-btn-primary"><i class="bi bi-gem"></i> Top Up Sekarang</a>' +
                 '<a href="#bongkar" class="tb-btn tb-btn-secondary"><i class="bi bi-lightning-charge-fill" style="color:#FDE68A;"></i> Bongkar Chip</a>' +
               '</div>' +
             '</div>' +
             '<div class="tb-banner-visual">' +
-              '<span class="tb-status-dot">Server Otomatis Online 24/7</span>' +
+              '<span class="tb-status-dot">Layanan Online 24/7</span>' +
               '<div style="font-family:Space Grotesk,sans-serif;font-size:26px;font-weight:700;color:#FDE68A;">QRIS &amp; E-Wallet</div>' +
-              '<div style="font-size:12px;color:#94A3B8;">Transaksi Aman &amp; Instan 24 Jam</div>' +
+              '<div style="font-size:12px;color:#94A3B8;">Notifikasi Pesanan Real-Time ke Admin</div>' +
             '</div>' +
           '</div>' +
 
@@ -307,7 +239,7 @@
       '<div class="tb-bongkar-banner">' +
         '<div>' +
           '<h3>Bongkar Chip Langsung &amp; Tanpa Admin</h3>' +
-          '<p>Tukar chip Royal Dream atau Higgs Domino menjadi saldo DANA, OVO, GoPay, atau rekening bank secara mandiri dengan QR tiket otomatis.</p>' +
+          '<p>Tukar chip Royal Dream atau Higgs Domino menjadi saldo DANA, OVO, GoPay, atau rekening bank dengan konfirmasi cepat ke Admin WhatsApp.</p>' +
         '</div>' +
         '<a href="#bongkar" class="tb-btn tb-btn-emerald" style="white-space:nowrap;"><i class="bi bi-lightning-charge-fill"></i> Mulai Bongkar Chip</a>' +
       '</div>' +
@@ -318,7 +250,7 @@
       '<div class="tb-steps-grid">' +
         '<div class="tb-step-card"><div class="tb-step-num">1</div><h4>Masukkan ID Pengguna</h4><p>Ketik ID game tujuan Anda dengan benar dan masukkan nomor WhatsApp aktif untuk konfirmasi.</p></div>' +
         '<div class="tb-step-card"><div class="tb-step-num">2</div><h4>Pilih Paket &amp; Metode</h4><p>Tentukan nominal chip atau jumlah bongkar serta metode pembayaran atau pencairan.</p></div>' +
-        '<div class="tb-step-card"><div class="tb-step-num">3</div><h4>Selesaikan via QR</h4><p>Scan QRIS otomatis atau ikuti instruksi tiket untuk memproses pesanan dalam hitungan detik.</p></div>' +
+        '<div class="tb-step-card"><div class="tb-step-num">3</div><h4>Bayar &amp; Konfirmasi Admin</h4><p>Scan QRIS resmi Juragan Store lalu konfirmasi ke Admin WhatsApp agar pesanan segera diproses.</p></div>' +
       '</div>' +
 
       '<section class="tb-wa-section" aria-label="Kontak WhatsApp Juragan Store">' +
@@ -424,7 +356,7 @@
               chipBadgeSvg(gameKey === "higgs-domino" ? "HD" : "RD", gameKey === "higgs-domino", 56) +
               '<div>' +
                 '<h1 style="margin:0;font-family:\'Space Grotesk\',sans-serif;font-size:22px;">Top Up ' + game.name + '</h1>' +
-                '<div style="font-size:13px;color:var(--tb-muted);margin-top:2px;">' + game.subtitle + ' &bull; Proses Otomatis 24 Jam</div>' +
+                '<div style="font-size:13px;color:var(--tb-muted);margin-top:2px;">' + game.subtitle + ' &bull; Proses Cepat 24 Jam</div>' +
               '</div>' +
             '</div>' +
 
@@ -486,7 +418,7 @@
           '<aside class="tb-topup-sidebar">' +
             '<div class="tb-card">' +
               '<h3 style="margin:0 0 4px;font-family:\'Space Grotesk\',sans-serif;font-size:18px;">Ringkasan Pesanan</h3>' +
-              '<div style="font-size:12px;color:var(--tb-muted);">Periksa detail sebelum membuat QR</div>' +
+              '<div style="font-size:12px;color:var(--tb-muted);">Periksa detail sebelum lanjut ke pembayaran</div>' +
               '<div class="tb-summary-list">' +
                 '<div class="tb-summary-row"><span>Game</span><strong>' + game.name + '</strong></div>' +
                 '<div class="tb-summary-row"><span>ID Pengguna</span><strong id="tbSumPid">' + (escapeHtml(state.playerId) || "-") + '</strong></div>' +
@@ -648,6 +580,7 @@
         proofName: "",
         proofDataUrl: ""
       });
+      notifyTelegram("topup_created", tx);
       activeInvoice = tx.invoice;
       lastLookup = { player_id: tx.player_id, phone: tx.phone };
       close();
@@ -676,14 +609,25 @@
 
       if (state.activeTicket) {
         var tk = state.activeTicket;
-        var qrPayload = ["JURAGAN-STORE-BONGKAR", "INV:" + tk.invoice, "GAME:" + tk.game, "FROM_ID:" + tk.player_id, "CHIP:" + tk.chipB + "B", "PAYOUT:" + tk.total_price].join("|");
-        var waBongkarConfirmUrl = getWaUrl(
-          "Halo Admin Juragan Store, saya ingin konfirmasi Bongkar Chip:\n" +
+        var waBongkarAskIdUrl = getWaUrl(
+          "Halo Admin Juragan Store, saya ingin konfirmasi Bongkar Chip & meminta ID tujuan:\n" +
           "Invoice: " + tk.invoice + "\n" +
           "Game: " + tk.game + "\n" +
           "ID Pengirim: " + tk.player_id + "\n" +
           "Jumlah: " + tk.chipB + "B\n" +
-          "Pencairan: " + tk.payoutMethod + " (" + tk.payoutNumber + ")"
+          "Pencairan: " + tk.payoutMethod + " - " + tk.payoutNumber + " (" + tk.payoutHolder + ")\n" +
+          "Total Cair: " + tk.total_price
+        );
+
+        var waBongkarSentUrl = getWaUrl(
+          "Halo Admin Juragan Store, saya SUDAH MENGIRIM CHIP untuk tiket Bongkar berikut:\n" +
+          "Invoice: " + tk.invoice + "\n" +
+          "Game: " + tk.game + "\n" +
+          "ID Pengirim: " + tk.player_id + "\n" +
+          "Jumlah: " + tk.chipB + "B\n" +
+          "Pencairan: " + tk.payoutMethod + " - " + tk.payoutNumber + " (" + tk.payoutHolder + ")\n" +
+          "Total Cair: " + tk.total_price + "\n" +
+          "Mohon dicek dan diproses pencairannya."
         );
 
         appRoot.innerHTML =
@@ -691,50 +635,46 @@
             '<div class="tb-card">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">' +
                 '<div>' +
-                  '<span class="tb-status-pill is-warning"><i class="bi bi-hourglass-split"></i> ' + escapeHtml(tk.status) + '</span>' +
+                  '<span class="tb-status-pill ' + (tk.statusClass || "is-warning") + '" id="tbBkrStatus">' + escapeHtml(tk.status) + '</span>' +
                   '<h2 style="margin:8px 0 2px;font-family:\'Space Grotesk\',sans-serif;font-size:22px;">Tiket Bongkar ' + escapeHtml(tk.invoice) + '</h2>' +
-                  '<div style="font-size:13px;color:var(--tb-muted);">Konfirmasi ke Admin WhatsApp untuk ID tujuan pengiriman chip resmi Juragan Store</div>' +
+                  '<div style="font-size:13px;color:var(--tb-muted);">Minta ID tujuan ke Admin WA, kirim chip, lalu konfirmasi ke Admin WA untuk verifikasi &amp; pencairan dana</div>' +
                 '</div>' +
                 '<div class="tb-timer-badge"><i class="bi bi-clock"></i> <span id="tbBongkarTimer">15:00</span></div>' +
               '</div>' +
               '<div class="tb-summary-list">' +
+                '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(tk.game) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>ID Pengirim</span><strong>' + escapeHtml(tk.player_id) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Jumlah Chip</span><strong>' + tk.chipB + 'B ' + escapeHtml(tk.game) + '</strong></div>' +
-                '<div class="tb-summary-row"><span>Tujuan Pencairan</span><strong>' + escapeHtml(tk.payoutMethod) + ' &bull; ' + escapeHtml(tk.payoutNumber) + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Tujuan Pencairan</span><strong>' + escapeHtml(tk.payoutMethod) + ' &bull; ' + escapeHtml(tk.payoutNumber) + ' (' + escapeHtml(tk.payoutHolder) + ')</strong></div>' +
                 '<div class="tb-summary-row"><span>Total Dana Diterima</span><strong style="color:#6EE7B7;font-size:16px;">' + escapeHtml(tk.total_price) + '</strong></div>' +
               '</div>' +
-              '<div style="display:flex;flex-direction:column;align-items:center;margin:16px 0;">' +
-                buildQrCard({ payload: qrPayload, title: "QR BONGKAR JURAGAN STORE", badge: tk.chipB + "B CHIP", subtitle: tk.invoice + " • JURAGAN STORE", filename: tk.invoice + ".png" }) +
-              '</div>' +
               '<div id="tbBongkarVerifyBox" style="display:grid;gap:10px;">' +
-                '<a href="' + waBongkarConfirmUrl + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> Konfirmasi &amp; Minta ID Tujuan via WhatsApp</a>' +
-                '<button type="button" id="tbBongkarVerifyBtn" class="tb-btn tb-btn-primary" style="width:100%;"><i class="bi bi-lightning-charge-fill"></i> Saya Sudah Kirim Chip &mdash; Verifikasi Otomatis</button>' +
+                '<a href="' + waBongkarAskIdUrl + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="width:100%;"><i class="bi bi-whatsapp"></i> 1. Minta ID Tujuan Kirim Chip ke Admin WA</a>' +
+                '<button type="button" id="tbBongkarConfirmBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> 2. Saya Sudah Kirim Chip &mdash; Konfirmasi ke Admin WA</button>' +
                 '<button type="button" id="tbBongkarNewBtn" class="tb-btn tb-btn-secondary" style="width:100%;">Buat Transaksi Bongkar Baru</button>' +
               '</div>' +
             '</div>' +
           '</div>';
 
-        bindQrActions(appRoot);
         document.getElementById("tbBongkarNewBtn").addEventListener("click", function () {
           state.activeTicket = null;
           renderBongkarView();
         });
-        document.getElementById("tbBongkarVerifyBtn").addEventListener("click", function () {
-          var box = document.getElementById("tbBongkarVerifyBox");
-          box.innerHTML =
-            '<div style="font-size:13px;font-weight:700;color:#FDE68A;" id="tbBkrStepTxt">Memeriksa transaksi tiket ' + escapeHtml(tk.invoice) + '...</div>' +
-            '<div class="tb-progress"><div class="tb-progress-bar" id="tbBkrBar"></div></div>';
-          setTimeout(function () { document.getElementById("tbBkrBar").style.width = "45%"; }, 80);
-          setTimeout(function () {
-            document.getElementById("tbBkrStepTxt").textContent = "Chip terverifikasi! Mencairkan dana ke " + tk.payoutMethod + "...";
-            document.getElementById("tbBkrBar").style.width = "85%";
-          }, 850);
-          setTimeout(function () {
-            document.getElementById("tbBkrBar").style.width = "100%";
-            updateTransaction(tk.invoice, { status: "Selesai (Dana Cair)", statusClass: "is-success" });
-            showToast("Bongkar Chip selesai! Dana berhasil dicairkan.");
-            setTimeout(function () { window.location.hash = "#transaksi"; }, 950);
-          }, 1650);
+
+        document.getElementById("tbBongkarConfirmBtn").addEventListener("click", function () {
+          var updated = updateTransaction(tk.invoice, {
+            status: "Menunggu Verifikasi & Pencairan Admin",
+            statusClass: "is-info"
+          });
+          if (updated) state.activeTicket = updated;
+          var st = document.getElementById("tbBkrStatus");
+          if (st) {
+            st.textContent = "Menunggu Verifikasi & Pencairan Admin";
+            st.className = "tb-status-pill is-info";
+          }
+          notifyTelegram("bongkar_chip_sent_claimed", updated || tk);
+          showToast("Status diperbarui! Mengarahkan ke WhatsApp Admin untuk verifikasi...");
+          window.open(waBongkarSentUrl, "_blank", "noopener,noreferrer");
         });
 
         if (timerInterval) clearInterval(timerInterval);
@@ -755,8 +695,8 @@
             '<a href="#home" class="tb-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Beranda</a>' +
           '</div>' +
           '<div style="text-align:center;padding:8px 0;">' +
-            '<h1 style="margin:0 0 8px;font-family:\'Space Grotesk\',sans-serif;font-size:clamp(24px,4vw,34px);">Bongkar Chip Langsung &amp; Instan</h1>' +
-            '<p style="margin:0 auto;max-width:560px;font-size:14px;color:var(--tb-muted);">Masukkan ID game Anda, pilih nominal chip, dan dapatkan QR tiket pencairan tanpa biaya admin.</p>' +
+            '<h1 style="margin:0 0 8px;font-family:\'Space Grotesk\',sans-serif;font-size:clamp(24px,4vw,34px);">Bongkar Chip Langsung &amp; Aman</h1>' +
+            '<p style="margin:0 auto;max-width:560px;font-size:14px;color:var(--tb-muted);">Masukkan ID game Anda, pilih nominal chip, dan konfirmasi pencairan langsung bersama Admin WhatsApp.</p>' +
           '</div>' +
 
           '<div class="tb-card">' +
@@ -811,7 +751,7 @@
               '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
             '</div>' +
             '<div class="tb-summary-total"><span>Total Dana Diterima</span><strong id="bkrSumTotal">' + formatIdr(totalPayout) + '</strong></div>' +
-            '<button type="button" id="bkrSubmitBtn" class="tb-btn tb-btn-primary" style="width:100%;"><i class="bi bi-qr-code-scan"></i> Proses Bongkar &amp; Buat QR Otomatis</button>' +
+            '<button type="button" id="bkrSubmitBtn" class="tb-btn tb-btn-primary" style="width:100%;"><i class="bi bi-ticket-detailed"></i> Buat Tiket Bongkar &amp; Konfirmasi Admin</button>' +
           '</div>' +
         '</div>';
 
@@ -895,10 +835,11 @@
           status: "Menunggu Kirim Chip",
           statusClass: "is-warning"
         });
+        notifyTelegram("bongkar_created", ticket);
         lastLookup = { player_id: state.playerId, phone: state.payoutNumber };
         state.activeTicket = ticket;
         renderBongkarView();
-        showToast("Tiket Bongkar & QR Otomatis berhasil dibuat!");
+        showToast("Tiket Bongkar berhasil dibuat!");
       });
     }
 
@@ -918,15 +859,6 @@
         '</div>';
       return;
     }
-
-    var qrPayload = [
-      "00020101021226610014ID.CO.JURAGANSTORE.WWW",
-      "INV:" + tx.invoice,
-      "GAME:" + tx.game,
-      "ID:" + tx.player_id,
-      "ITEM:" + tx.package_name,
-      "TOTAL:" + (tx.total_price || tx.price)
-    ].join("|");
 
     appRoot.innerHTML =
       '<div style="max-width:920px;margin:0 auto 16px;">' +
@@ -953,38 +885,53 @@
             '<label class="tb-label" for="tbProofInput">Upload Bukti Transfer (Opsional)</label>' +
             '<input type="file" id="tbProofInput" accept="image/*" class="tb-input" style="padding:9px 12px;font-size:12px;">' +
             '<div id="tbProofPreview" style="font-size:12px;color:#6EE7B7;">' + (tx.proofName ? "Bukti terlampir: " + escapeHtml(tx.proofName) : "") + '</div>' +
-            '<button type="button" id="tbPayDoneBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-check-circle-fill"></i> Saya Sudah Bayar &mdash; Proses Chip</button>' +
+            '<button type="button" id="tbPayDoneBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> Saya Sudah Bayar &mdash; Konfirmasi ke Admin WA</button>' +
           '</div>' +
         '</div>' +
 
         '<div class="tb-card" style="display:flex;flex-direction:column;align-items:center;text-align:center;">' +
-          '<h3 style="margin:0 0 6px;font-family:\'Space Grotesk\',sans-serif;font-size:18px;">Scan QRIS Pembayaran</h3>' +
-          '<p style="margin:0 0 16px;font-size:12px;color:var(--tb-muted);">Mendukung DANA, OVO, GoPay, ShopeePay, dan Mobile Banking</p>' +
-          buildQrCard({ payload: qrPayload, title: BRAND.qrTitle, badge: tx.payment_method, subtitle: BRAND.qrFooter, filename: tx.invoice + "-qris.png" }) +
+          '<h3 style="margin:0 0 6px;font-family:\'Space Grotesk\',sans-serif;font-size:18px;">Scan QRIS Resmi</h3>' +
+          '<p style="margin:0 0 16px;font-size:12px;color:var(--tb-muted);">Mendukung GoPay, DANA, OVO, ShopeePay, BCA, Mandiri, BNI, BRI, dan bank lainnya</p>' +
+          buildStaticQrisCard() +
         '</div>' +
       '</div>';
-
-    bindQrActions(appRoot);
 
     var proofIn = document.getElementById("tbProofInput");
     proofIn.addEventListener("change", function () {
       var file = proofIn.files && proofIn.files[0];
       if (!file) return;
-      updateTransaction(tx.invoice, { proofName: file.name, status: "Menunggu Verifikasi", statusClass: "is-info" });
+      var updated = updateTransaction(tx.invoice, { proofName: file.name, status: "Menunggu Verifikasi Admin", statusClass: "is-info" });
+      if (updated) tx = updated;
       document.getElementById("tbProofPreview").textContent = "Bukti terlampir: " + file.name;
       var st = document.getElementById("tbPayStatus");
-      st.textContent = "Menunggu Verifikasi";
+      st.textContent = "Menunggu Verifikasi Admin";
       st.className = "tb-status-pill is-info";
-      showToast("Bukti transfer berhasil dilampirkan.");
+      notifyTelegram("topup_proof_uploaded", tx);
+      showToast("Bukti transfer berhasil dilampirkan. Silakan konfirmasi ke Admin WA.");
     });
 
     document.getElementById("tbPayDoneBtn").addEventListener("click", function () {
-      updateTransaction(tx.invoice, { status: "Selesai (Chip Terkirim)", statusClass: "is-success" });
+      var updated = updateTransaction(tx.invoice, { status: "Menunggu Konfirmasi Admin", statusClass: "is-info" });
+      if (updated) tx = updated;
       var st = document.getElementById("tbPayStatus");
-      st.textContent = "Selesai (Chip Terkirim)";
-      st.className = "tb-status-pill is-success";
-      showToast("Pembayaran dikonfirmasi! Chip sedang dikirim ke ID " + tx.player_id);
-      setTimeout(function () { window.location.hash = "#transaksi"; }, 1100);
+      st.textContent = "Menunggu Konfirmasi Admin";
+      st.className = "tb-status-pill is-info";
+      notifyTelegram("topup_payment_claimed", tx);
+
+      var waConfirmUrl = getWaUrl(
+        "Halo Admin Juragan Store, saya SUDAH BAYAR pesanan Top Up berikut:\n" +
+        "Invoice: " + tx.invoice + "\n" +
+        "Game: " + tx.game + "\n" +
+        "ID Pengguna: " + tx.player_id + "\n" +
+        "Paket: " + tx.package_name + "\n" +
+        "Metode: " + tx.payment_method + "\n" +
+        "Total Bayar: " + (tx.total_price || tx.price) +
+        (tx.proofName ? "\nBukti File: " + tx.proofName : "") +
+        "\nMohon dicek pembayarannya dan diproses chipnya."
+      );
+
+      showToast("Status diperbarui! Mengarahkan ke WhatsApp Admin untuk konfirmasi...");
+      window.open(waConfirmUrl, "_blank", "noopener,noreferrer");
     });
 
     if (timerInterval) clearInterval(timerInterval);
@@ -1066,7 +1013,7 @@
               '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">Metode</div><div class="tb-tx-metric-val">' + escapeHtml(tx.payment_method) + '</div></div>' +
               '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">' + (isBkr ? "Dana Cair" : "Total Bayar") + '</div><div class="tb-tx-metric-val" style="color:#FDE68A;">' + escapeHtml(tx.total_price || tx.price) + '</div></div>' +
             '</div>' +
-            (!isBkr ? '<div><button type="button" class="tb-btn tb-btn-primary" style="padding:9px 16px;font-size:12px;" data-open-pay="' + escapeHtml(tx.invoice) + '"><i class="bi bi-qr-code"></i> ' + (tx.status === "Menunggu Pembayaran" ? "Lanjutkan Pembayaran &amp; QR" : "Lihat Detail &amp; QR") + '</button></div>' : '') +
+            (!isBkr ? '<div><button type="button" class="tb-btn tb-btn-primary" style="padding:9px 16px;font-size:12px;" data-open-pay="' + escapeHtml(tx.invoice) + '"><i class="bi bi-qr-code"></i> ' + (tx.status === "Menunggu Pembayaran" ? "Lanjutkan Pembayaran &amp; QRIS" : "Lihat Detail &amp; QRIS") + '</button></div>' : '') +
           '</div>'
         );
       }).join("");
