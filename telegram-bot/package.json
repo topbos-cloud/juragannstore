@@ -1,0 +1,12 @@
+{
+  "name": "juragan-store-telegram-bot",
+  "version": "1.0.0",
+  "description": "Server notifikasi real-time Telegram untuk website Juragan Store",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
