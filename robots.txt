@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /telegram-bot/
+
+Sitemap: https://juragannstore.vercel.app/sitemap.xml
