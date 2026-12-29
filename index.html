@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id-ID">
+<head>
+  <meta charset="utf-8">
+  <title>JURAGAN STORE — Top Up &amp; Bongkar Chip</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta http-equiv="content-language" content="id-ID">
+  <meta name="description" content="JURAGAN STORE — Layanan Top Up &amp; Bongkar Chip Royal Dream dan Higgs Domino Cepat dan Aman.">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- Sticky Top Navbar -->
+  <header class="tb-navbar">
+    <div class="tb-container tb-navbar-inner">
+      <a href="#home" class="tb-brand" data-route="home">
+        <img src="assets/images/logo.svg" alt="Logo Juragan Store" class="tb-brand-logo">
+        <span class="tb-brand-text">
+          <span class="tb-brand-name">JURAGAN STORE</span>
+          <span class="tb-brand-tag">Chip Store 24/7</span>
+        </span>
+      </a>
+
+      <nav class="tb-nav-links" aria-label="Navigasi utama">
+        <a href="#home" class="tb-nav-pill is-active" data-route="home"><i class="bi bi-house-door-fill"></i> Beranda</a>
+        <a href="#royal-dream" class="tb-nav-pill" data-route="royal-dream"><i class="bi bi-gem"></i> Top Up Chip</a>
+        <a href="#bongkar" class="tb-nav-pill" data-route="bongkar"><i class="bi bi-lightning-charge-fill"></i> Bongkar Chip</a>
+        <a href="#transaksi" class="tb-nav-pill" data-route="transaksi"><i class="bi bi-receipt"></i> Transaksi <span class="tb-nav-badge" id="tbNavTxCount" style="display:none;">0</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main App View -->
+  <main class="tb-main">
+    <div class="tb-container" id="tbAppRoot"></div>
+  </main>
+
+  <!-- Clean Footer -->
+  <footer class="tb-footer">
+    <div class="tb-container">
+      <div class="tb-footer-brand">
+        <img src="assets/images/logo.svg" alt="Logo Juragan Store" width="20" height="20">
+        <span>JURAGAN STORE</span>
+      </div>
+      <div>&copy; 2026 JURAGAN STORE &bull; Layanan Top Up &amp; Bongkar Chip Otomatis 24 Jam</div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="tb-bottom-nav" aria-label="Navigasi mobile">
+    <div class="tb-bottom-nav-grid">
+      <a href="#home" class="tb-bottom-link is-active" data-route="home"><i class="bi bi-house-door-fill"></i><span>Beranda</span></a>
+      <a href="#royal-dream" class="tb-bottom-link" data-route="royal-dream"><i class="bi bi-gem"></i><span>Top Up</span></a>
+      <a href="#bongkar" class="tb-bottom-link" data-route="bongkar"><i class="bi bi-lightning-charge-fill"></i><span>Bongkar</span></a>
+      <a href="#transaksi" class="tb-bottom-link" data-route="transaksi"><i class="bi bi-receipt"></i><span>Transaksi</span></a>
+    </div>
+  </nav>
+
+  <!-- Checkout Confirmation Modal -->
+  <div class="tb-modal-backdrop" id="tbConfirmModal" aria-hidden="true">
+    <div class="tb-modal" role="dialog" aria-modal="true" aria-labelledby="tbConfirmTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 id="tbConfirmTitle" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:19px;">Konfirmasi Pesanan</h3>
+        <button type="button" id="tbCloseModalBtn" style="background:none;border:0;color:#94A3B8;font-size:22px;line-height:1;">&times;</button>
+      </div>
+      <div id="tbConfirmBody" class="tb-summary-list" style="margin-top:0;"></div>
+      <div style="display:grid;gap:10px;">
+        <button type="button" id="tbConfirmSubmitBtn" class="tb-btn tb-btn-primary" style="width:100%;">
+          <i class="bi bi-qr-code-scan"></i> Buat Pesanan &amp; Tampilkan QR
+        </button>
+        <button type="button" id="tbCancelModalBtn" class="tb-btn tb-btn-secondary" style="width:100%;">Periksa Kembali</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating WhatsApp Button -->
+  <a href="https://wa.me/6282375570067?text=Halo%20Admin%20Juragan%20Store%2C%20saya%20butuh%20bantuan%20transaksi." target="_blank" rel="noopener noreferrer" class="tb-wa-float" id="tbWaFloatBtn" aria-label="Chat WhatsApp Juragan Store">
+    <i class="bi bi-whatsapp"></i>
+    <span class="tb-wa-float-label">Chat WhatsApp</span>
+  </a>
+
+  <!-- Toast -->
+  <div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/packages.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
