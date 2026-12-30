@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id-ID">
+<head>
+  <meta charset="utf-8">
+  <title>Panel Admin — JURAGAN STORE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .adm-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 0 60px;
+    }
+    .adm-login-card {
+      max-width: 420px;
+      margin: 60px auto;
+      text-align: center;
+    }
+    .adm-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .adm-stat {
+      background: var(--tb-surface);
+      border: 1px solid var(--tb-border);
+      border-radius: var(--tb-radius-sm);
+      padding: 16px 18px;
+    }
+    .adm-stat-label {
+      font-size: 12px;
+      color: var(--tb-muted);
+      margin-bottom: 6px;
+    }
+    .adm-stat-val {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--tb-text);
+    }
+    .adm-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .adm-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--tb-border);
+    }
+    .adm-btn-sm {
+      padding: 8px 13px;
+      font-size: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--tb-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--tb-text);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .adm-btn-sm:hover {
+      border-color: var(--tb-border-gold);
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .adm-btn-sm:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .adm-btn-info {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7DD3FC;
+    }
+    .adm-btn-success {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6EE7B7;
+    }
+    .adm-btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #FCA5A5;
+    }
+    .adm-proof-img {
+      max-width: 100%;
+      max-height: 70vh;
+      border-radius: 12px;
+      border: 1px solid var(--tb-border);
+      display: block;
+      margin: 0 auto;
+    }
+    .adm-select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--tb-radius-sm);
+      border: 1px solid var(--tb-border);
+      background: rgba(7, 9, 15, 0.72);
+      color: var(--tb-text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .adm-select:focus {
+      outline: none;
+      border-color: var(--tb-gold);
+    }
+    @media (max-width: 780px) {
+      .adm-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="tb-navbar">
+    <div class="tb-container tb-navbar-inner">
+      <a href="index.html" class="tb-brand">
+        <img src="assets/images/logo.svg" alt="Logo Juragan Store" class="tb-brand-logo">
+        <span class="tb-brand-text">
+          <span class="tb-brand-name">JURAGAN STORE</span>
+          <span class="tb-brand-tag">Panel Admin</span>
+        </span>
+      </a>
+
+      <div style="display:flex;align-items:center;gap:8px;">
+        <a href="index.html" class="tb-nav-pill"><i class="bi bi-globe"></i> Lihat Website</a>
+        <button type="button" id="admLogoutBtn" class="tb-nav-pill" style="display:none;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.3);color:#FCA5A5;">
+          <i class="bi bi-box-arrow-right"></i> Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="tb-main">
+    <div class="tb-container adm-wrap">
+      <!-- Login View -->
+      <section id="admLoginView" class="tb-card adm-login-card">
+        <i class="bi bi-shield-lock-fill" style="font-size:38px;color:var(--tb-gold-light);display:block;margin-bottom:10px;"></i>
+        <h1 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:24px;">Login Admin</h1>
+        <p style="margin:0 0 20px;font-size:13px;color:var(--tb-muted);">Masukkan <code>ADMIN_PASSWORD</code> yang diatur di Vercel Environment Variables.</p>
+        <form id="admLoginForm" style="display:grid;gap:12px;text-align:left;">
+          <div>
+            <label class="tb-label" for="admPasswordInput">Password Admin</label>
+            <input type="password" id="admPasswordInput" class="tb-input" placeholder="Masukkan password admin..." required autocomplete="current-password">
+          </div>
+          <div id="admLoginError" style="display:none;font-size:12px;color:#FCA5A5;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);padding:10px 12px;border-radius:10px;"></div>
+          <button type="submit" id="admLoginBtn" class="tb-btn tb-btn-primary" style="width:100%;">
+            <i class="bi bi-box-arrow-in-right"></i> Masuk Panel Admin
+          </button>
+        </form>
+      </section>
+
+      <!-- Dashboard View -->
+      <section id="admDashView" style="display:none;">
+        <div class="adm-toolbar">
+          <div>
+            <h1 style="margin:0 0 4px;font-family:'Space Grotesk',sans-serif;font-size:26px;">Kelola Transaksi</h1>
+            <p style="margin:0;font-size:13px;color:var(--tb-muted);" id="admLastSync">Belum dimuat.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tb-muted);padding:0 8px;cursor:pointer;">
+              <input type="checkbox" id="admAutoRefresh" checked> Auto-refresh 30 dtk
+            </label>
+            <button type="button" id="admRefreshBtn" class="tb-btn tb-btn-secondary" style="padding:9px 14px;font-size:12px;">
+              <i class="bi bi-arrow-clockwise"></i> Refresh Data
+            </button>
+          </div>
+        </div>
+
+        <div class="adm-stats">
+          <div class="adm-stat">
+            <div class="adm-stat-label">Total Pesanan</div>
+            <div class="adm-stat-val" id="statTotal">0</div>
+          </div>
+          <div class="adm-stat">
+            <div class="adm-stat-label">Menunggu / Proses</div>
+            <div class="adm-stat-val" style="color:#7DD3FC;" id="statPending">0</div>
+          </div>
+          <div class="adm-stat">
+            <div class="adm-stat-label">Selesai</div>
+            <div class="adm-stat-val" style="color:#6EE7B7;" id="statDone">0</div>
+          </div>
+          <div class="adm-stat">
+            <div class="adm-stat-label">Ditolak / Batal</div>
+            <div class="adm-stat-val" style="color:#FCA5A5;" id="statFailed">0</div>
+          </div>
+        </div>
+
+        <div class="tb-card" style="margin-bottom:16px;padding:16px 18px;">
+          <div class="tb-form-grid" style="margin-bottom:12px;">
+            <input type="text" id="admSearchInput" class="tb-input" placeholder="Cari Invoice, ID Game, Nomor WA, atau Nama Paket...">
+            <div class="tb-filter-pills" style="align-items:center;">
+              <button type="button" class="tb-filter-pill is-active" data-adm-type="all">Semua</button>
+              <button type="button" class="tb-filter-pill" data-adm-type="topup">Top Up</button>
+              <button type="button" class="tb-filter-pill" data-adm-type="bongkar">Bongkar</button>
+            </div>
+          </div>
+          <div class="tb-filter-pills">
+            <button type="button" class="tb-filter-pill is-active" data-adm-status="all">Semua Status</button>
+            <button type="button" class="tb-filter-pill" data-adm-status="is-warning">Menunggu</button>
+            <button type="button" class="tb-filter-pill" data-adm-status="is-info">Verifikasi / Proses</button>
+            <button type="button" class="tb-filter-pill" data-adm-status="is-success">Selesai</button>
+            <button type="button" class="tb-filter-pill" data-adm-status="is-danger">Ditolak / Batal</button>
+          </div>
+        </div>
+
+        <div id="admTxList" class="tb-tx-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Edit Modal -->
+  <div class="tb-modal-backdrop" id="admEditModal" aria-hidden="true">
+    <div class="tb-modal" role="dialog" aria-modal="true" aria-labelledby="admEditTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 id="admEditTitle" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:19px;">Edit Transaksi</h3>
+        <button type="button" id="admEditClose" style="background:none;border:0;color:#94A3B8;font-size:22px;line-height:1;">&times;</button>
+      </div>
+      <form id="admEditForm" style="display:grid;gap:12px;">
+        <input type="hidden" id="editInvoice">
+        <div>
+          <label class="tb-label" for="editStatusText">Teks Status</label>
+          <input type="text" id="editStatusText" class="tb-input" required placeholder="Contoh: Selesai - Chip Terkirim">
+        </div>
+        <div>
+          <label class="tb-label" for="editStatusClass">Warna Badge Status</label>
+          <select id="editStatusClass" class="adm-select">
+            <option value="is-warning">Kuning (Menunggu)</option>
+            <option value="is-info">Biru (Verifikasi / Proses)</option>
+            <option value="is-success">Hijau (Selesai / Terkirim / Cair)</option>
+            <option value="is-danger">Merah (Ditolak / Dibatalkan)</option>
+          </select>
+        </div>
+        <div class="tb-form-grid">
+          <div>
+            <label class="tb-label" for="editPlayerId">ID Pengguna Game</label>
+            <input type="text" id="editPlayerId" class="tb-input">
+          </div>
+          <div>
+            <label class="tb-label" for="editPhone">Nomor WhatsApp / Rekening</label>
+            <input type="text" id="editPhone" class="tb-input">
+          </div>
+        </div>
+        <div>
+          <label class="tb-label" for="editProofUrl">URL Bukti Transfer</label>
+          <input type="url" id="editProofUrl" class="tb-input" placeholder="https://...">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+          <button type="button" id="admEditCancel" class="tb-btn tb-btn-secondary">Batal</button>
+          <button type="submit" id="admEditSave" class="tb-btn tb-btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Proof Preview Modal -->
+  <div class="tb-modal-backdrop" id="admProofModal" aria-hidden="true">
+    <div class="tb-modal" style="max-width:640px;" role="dialog" aria-modal="true" aria-labelledby="admProofTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="admProofTitle" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:18px;">Bukti Transfer</h3>
+        <button type="button" id="admProofClose" style="background:none;border:0;color:#94A3B8;font-size:22px;line-height:1;">&times;</button>
+      </div>
+      <img id="admProofImage" src="" alt="Bukti Transfer" class="adm-proof-img">
+      <div style="margin-top:12px;text-align:right;">
+        <a id="admProofOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="padding:8px 14px;font-size:12px;">
+          <i class="bi bi-box-arrow-up-right"></i> Buka Gambar Penuh
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var SESSION_KEY = "juragan_admin_pw_v1";
+      var API_URL = "/api/admin";
+
+      var state = {
+        password: "",
+        transactions: [],
+        filterType: "all",
+        filterStatus: "all",
+        search: "",
+        autoTimer: null
+      };
+
+      var loginView = document.getElementById("admLoginView");
+      var dashView = document.getElementById("admDashView");
+      var logoutBtn = document.getElementById("admLogoutBtn");
+      var loginError = document.getElementById("admLoginError");
+      var listEl = document.getElementById("admTxList");
+      var lastSyncEl = document.getElementById("admLastSync");
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("tbToast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("is-visible");
+        clearTimeout(window.__admToastTimer);
+        window.__admToastTimer = setTimeout(function () {
+          el.classList.remove("is-visible");
+        }, 3200);
+      }
+
+      function toWaNumber(phone) {
+        var num = String(phone || "").replace(/\D/g, "");
+        if (num.indexOf("0") === 0) num = "62" + num.slice(1);
+        return num.length >= 8 ? num : "";
+      }
+
+      function apiCall(payload) {
+        return fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Password": state.password
+          },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          return res.json().catch(function () { return { ok: false, error: "Respon server tidak valid." }; }).then(function (data) {
+            if (!res.ok || !data.ok) {
+              var err = new Error(data.error || ("HTTP " + res.status));
+              err.status = res.status;
+              throw err;
+            }
+            return data;
+          });
+        });
+      }
+
+      function updateStats() {
+        var total = state.transactions.length;
+        var pending = 0;
+        var done = 0;
+        var failed = 0;
+        state.transactions.forEach(function (tx) {
+          var cls = tx.status_class || "is-warning";
+          if (cls === "is-success") done++;
+          else if (cls === "is-danger") failed++;
+          else pending++;
+        });
+        document.getElementById("statTotal").textContent = total;
+        document.getElementById("statPending").textContent = pending;
+        document.getElementById("statDone").textContent = done;
+        document.getElementById("statFailed").textContent = failed;
+      }
+
+      function renderList() {
+        updateStats();
+        var q = state.search.trim().toLowerCase();
+        var filtered = state.transactions.filter(function (tx) {
+          var type = tx.type || "topup";
+          var cls = tx.status_class || "is-warning";
+          if (state.filterType !== "all" && type !== state.filterType) return false;
+          if (state.filterStatus !== "all" && cls !== state.filterStatus) return false;
+          if (q) {
+            var hay = [tx.invoice, tx.player_id, tx.phone, tx.game, tx.package_name, tx.payout_number, tx.payout_holder, tx.status].join(" ").toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        if (state.transactions.length === 0) {
+          listEl.innerHTML = '<div class="tb-card" style="text-align:center;color:var(--tb-muted);padding:38px 20px;"><i class="bi bi-inbox" style="font-size:32px;display:block;margin-bottom:8px;"></i>Belum ada transaksi di Supabase.</div>';
+          return;
+        }
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="tb-card" style="text-align:center;color:var(--tb-muted);padding:32px 20px;">Tidak ada transaksi yang cocok dengan filter.</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(function (tx) {
+          var isBkr = tx.type === "bongkar";
+          var wa = toWaNumber(tx.phone);
+          var doneLabel = isBkr ? "Selesai - Dana Sudah Cair" : "Selesai - Chip Terkirim";
+          var timeLabel = tx.created_at_label || (tx.created_at ? new Date(tx.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "");
+          var payoutDetail = isBkr
+            ? [tx.payout_method, tx.payout_number, tx.payout_holder].filter(Boolean).join(" • ")
+            : (tx.payment_method || "-");
+
+          return (
+            '<div class="tb-tx-item">' +
+              '<div class="tb-tx-head">' +
+                '<div>' +
+                  '<div style="font-weight:800;font-size:15px;">' + (isBkr ? '<span style="color:#6EE7B7;">[BONGKAR]</span> ' : '<span style="color:#FDE68A;">[TOP UP]</span> ') + escapeHtml(tx.game) + ' &mdash; ' + escapeHtml(tx.package_name) + '</div>' +
+                  '<div style="font-size:12px;color:var(--tb-muted);margin-top:3px;">Invoice: <b>' + escapeHtml(tx.invoice) + '</b> &bull; ' + escapeHtml(timeLabel) + '</div>' +
+                '</div>' +
+                '<span class="tb-status-pill ' + escapeHtml(tx.status_class || "is-warning") + '">' + escapeHtml(tx.status) + '</span>' +
+              '</div>' +
+              '<div class="tb-tx-metrics">' +
+                '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">ID Pengguna</div><div class="tb-tx-metric-val">' + escapeHtml(tx.player_id) + '</div></div>' +
+                '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">' + (isBkr ? "Tujuan Pencairan" : "Metode Bayar") + '</div><div class="tb-tx-metric-val">' + escapeHtml(payoutDetail) + '</div></div>' +
+                '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">Total</div><div class="tb-tx-metric-val" style="color:#FDE68A;">' + escapeHtml(tx.total_price || tx.price) + '</div></div>' +
+              '</div>' +
+              '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--tb-muted);margin-top:8px;">' +
+                '<span><i class="bi bi-whatsapp"></i> ' + (wa ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener noreferrer" style="color:#6EE7B7;text-decoration:underline;">' + escapeHtml(tx.phone) + '</a>' : escapeHtml(tx.phone || "-")) + '</span>' +
+                (tx.proof_url
+                  ? '<button type="button" class="adm-btn-sm" style="padding:3px 10px;" data-view-proof="' + escapeHtml(tx.proof_url) + '" data-proof-inv="' + escapeHtml(tx.invoice) + '"><i class="bi bi-image"></i> Lihat Bukti (' + escapeHtml(tx.proof_name || "gambar") + ')</button>'
+                  : (tx.proof_name ? '<span><i class="bi bi-paperclip"></i> File: ' + escapeHtml(tx.proof_name) + ' (URL kosong)</span>' : '<span><i class="bi bi-image"></i> Belum ada bukti upload</span>')) +
+              '</div>' +
+              '<div class="adm-actions">' +
+                '<button type="button" class="adm-btn-sm adm-btn-info" data-quick-inv="' + escapeHtml(tx.invoice) + '" data-quick-status="Sedang Diproses Admin" data-quick-class="is-info"><i class="bi bi-hourglass-split"></i> Proses</button>' +
+                '<button type="button" class="adm-btn-sm adm-btn-success" data-quick-inv="' + escapeHtml(tx.invoice) + '" data-quick-status="' + escapeHtml(doneLabel) + '" data-quick-class="is-success"><i class="bi bi-check-circle-fill"></i> Selesai</button>' +
+                '<button type="button" class="adm-btn-sm adm-btn-danger" data-quick-inv="' + escapeHtml(tx.invoice) + '" data-quick-status="Pembayaran Ditolak" data-quick-class="is-danger"><i class="bi bi-x-circle-fill"></i> Tolak / Batal</button>' +
+                '<button type="button" class="adm-btn-sm" data-edit-inv="' + escapeHtml(tx.invoice) + '"><i class="bi bi-pencil-square"></i> Edit Detail</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        listEl.querySelectorAll("[data-quick-inv]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var inv = btn.getAttribute("data-quick-inv");
+            var st = btn.getAttribute("data-quick-status");
+            var cls = btn.getAttribute("data-quick-class");
+            btn.disabled = true;
+            updateTx(inv, { status: st, status_class: cls }).finally(function () {
+              btn.disabled = false;
+            });
+          });
+        });
+
+        listEl.querySelectorAll("[data-edit-inv]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var inv = btn.getAttribute("data-edit-inv");
+            var found = state.transactions.find(function (x) { return x.invoice === inv; });
+            if (found) openEditModal(found);
+          });
+        });
+
+        listEl.querySelectorAll("[data-view-proof]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var url = btn.getAttribute("data-view-proof");
+            var inv = btn.getAttribute("data-proof-inv");
+            document.getElementById("admProofTitle").textContent = "Bukti Transfer — " + inv;
+            document.getElementById("admProofImage").src = url;
+            document.getElementById("admProofOpenLink").href = url;
+            var modal = document.getElementById("admProofModal");
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+          });
+        });
+      }
+
+      function updateTx(invoice, patch) {
+        return apiCall({
+          action: "update",
+          invoice: invoice,
+          status: patch.status,
+          status_class: patch.status_class,
+          player_id: patch.player_id,
+          phone: patch.phone,
+          proof_url: patch.proof_url
+        }).then(function (data) {
+          var updated = data.transaction;
+          for (var i = 0; i < state.transactions.length; i++) {
+            if (state.transactions[i].invoice === invoice) {
+              state.transactions[i] = updated;
+              break;
+            }
+          }
+          renderList();
+          showToast("Status " + invoice + " diperbarui menjadi: " + updated.status);
+          return updated;
+        }).catch(function (err) {
+          showToast("Gagal update: " + err.message);
+          if (err.status === 401) doLogout();
+        });
+      }
+
+      function fetchList(silent) {
+        return apiCall({ action: "list", limit: 100 }).then(function (data) {
+          state.transactions = data.transactions || [];
+          var now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          lastSyncEl.textContent = "Terakhir diperbarui: " + now + " (" + state.transactions.length + " pesanan)";
+          renderList();
+          if (!silent) showToast("Data transaksi diperbarui.");
+        }).catch(function (err) {
+          if (err.status === 401) {
+            doLogout("Password admin salah atau telah berubah.");
+          } else {
+            lastSyncEl.textContent = "Gagal memuat: " + err.message;
+            showToast("Gagal memuat: " + err.message);
+          }
+        });
+      }
+
+      function startAutoRefresh() {
+        stopAutoRefresh();
+        if (document.getElementById("admAutoRefresh").checked) {
+          state.autoTimer = setInterval(function () {
+            if (state.password && dashView.style.display !== "none") {
+              fetchList(true);
+            }
+          }, 30000);
+        }
+      }
+
+      function stopAutoRefresh() {
+        if (state.autoTimer) {
+          clearInterval(state.autoTimer);
+          state.autoTimer = null;
+        }
+      }
+
+      function showDashboard() {
+        loginView.style.display = "none";
+        dashView.style.display = "block";
+        logoutBtn.style.display = "inline-flex";
+        startAutoRefresh();
+      }
+
+      function doLogout(errMsg) {
+        stopAutoRefresh();
+        state.password = "";
+        state.transactions = [];
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        dashView.style.display = "none";
+        logoutBtn.style.display = "none";
+        loginView.style.display = "block";
+        if (errMsg) {
+          loginError.textContent = errMsg;
+          loginError.style.display = "block";
+        } else {
+          loginError.style.display = "none";
+        }
+      }
+
+      function openEditModal(tx) {
+        document.getElementById("admEditTitle").textContent = "Edit " + tx.invoice;
+        document.getElementById("editInvoice").value = tx.invoice;
+        document.getElementById("editStatusText").value = tx.status || "";
+        document.getElementById("editStatusClass").value = tx.status_class || "is-warning";
+        document.getElementById("editPlayerId").value = tx.player_id || "";
+        document.getElementById("editPhone").value = tx.phone || "";
+        document.getElementById("editProofUrl").value = tx.proof_url || "";
+        var modal = document.getElementById("admEditModal");
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeModal(id) {
+        var modal = document.getElementById(id);
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      document.getElementById("admLoginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var pw = document.getElementById("admPasswordInput").value;
+        var btn = document.getElementById("admLoginBtn");
+        loginError.style.display = "none";
+        btn.disabled = true;
+        state.password = pw;
+
+        apiCall({ action: "list", limit: 100 }).then(function (data) {
+          try { sessionStorage.setItem(SESSION_KEY, pw); } catch (err) {}
+          state.transactions = data.transactions || [];
+          var now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          lastSyncEl.textContent = "Terakhir diperbarui: " + now + " (" + state.transactions.length + " pesanan)";
+          showDashboard();
+          renderList();
+        }).catch(function (err) {
+          state.password = "";
+          loginError.textContent = err.message || "Gagal login.";
+          loginError.style.display = "block";
+        }).finally(function () {
+          btn.disabled = false;
+        });
+      });
+
+      logoutBtn.addEventListener("click", function () { doLogout(); });
+      document.getElementById("admRefreshBtn").addEventListener("click", function () { fetchList(false); });
+      document.getElementById("admAutoRefresh").addEventListener("change", function () { startAutoRefresh(); });
+
+      document.getElementById("admSearchInput").addEventListener("input", function (e) {
+        state.search = e.target.value;
+        renderList();
+      });
+
+      document.querySelectorAll("[data-adm-type]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.filterType = btn.getAttribute("data-adm-type");
+          document.querySelectorAll("[data-adm-type]").forEach(function (b) {
+            b.classList.toggle("is-active", b.getAttribute("data-adm-type") === state.filterType);
+          });
+          renderList();
+        });
+      });
+
+      document.querySelectorAll("[data-adm-status]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.filterStatus = btn.getAttribute("data-adm-status");
+          document.querySelectorAll("[data-adm-status]").forEach(function (b) {
+            b.classList.toggle("is-active", b.getAttribute("data-adm-status") === state.filterStatus);
+          });
+          renderList();
+        });
+      });
+
+      document.getElementById("admEditClose").addEventListener("click", function () { closeModal("admEditModal"); });
+      document.getElementById("admEditCancel").addEventListener("click", function () { closeModal("admEditModal"); });
+      document.getElementById("admProofClose").addEventListener("click", function () { closeModal("admProofModal"); });
+      document.getElementById("admEditModal").addEventListener("click", function (e) { if (e.target.id === "admEditModal") closeModal("admEditModal"); });
+      document.getElementById("admProofModal").addEventListener("click", function (e) { if (e.target.id === "admProofModal") closeModal("admProofModal"); });
+
+      document.getElementById("admEditForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var inv = document.getElementById("editInvoice").value;
+        var saveBtn = document.getElementById("admEditSave");
+        saveBtn.disabled = true;
+        updateTx(inv, {
+          status: document.getElementById("editStatusText").value.trim(),
+          status_class: document.getElementById("editStatusClass").value,
+          player_id: document.getElementById("editPlayerId").value.trim(),
+          phone: document.getElementById("editPhone").value.trim(),
+          proof_url: document.getElementById("editProofUrl").value.trim()
+        }).then(function (ok) {
+          if (ok) closeModal("admEditModal");
+        }).finally(function () {
+          saveBtn.disabled = false;
+        });
+      });
+
+      // Auto-restore session if still open in tab
+      try {
+        var saved = sessionStorage.getItem(SESSION_KEY);
+        if (saved) {
+          state.password = saved;
+          fetchList(true).then(function () {
+            if (state.password) showDashboard();
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
