@@ -91,8 +91,13 @@
     var sb = getClient();
     if (!sb || !tx) return Promise.resolve(null);
     return sb.from("transactions").insert(toDbRow(tx)).select().single().then(function (res) {
+      if (res.error) {
+        console.error("[JURAGAN_SUPABASE] saveTransaction error:", res.error);
+        return null;
+      }
       return res.data ? fromDbRow(res.data) : null;
-    }).catch(function () {
+    }).catch(function (err) {
+      console.error("[JURAGAN_SUPABASE] saveTransaction exception:", err);
       return null;
     });
   }
@@ -108,8 +113,13 @@
     if (patch.proofName !== undefined) dbPatch.proof_name = patch.proofName;
     if (patch.proofUrl !== undefined) dbPatch.proof_url = patch.proofUrl;
     return sb.from("transactions").update(dbPatch).eq("invoice", invoice).select().single().then(function (res) {
+      if (res.error) {
+        console.error("[JURAGAN_SUPABASE] updateTransaction error:", res.error);
+        return null;
+      }
       return res.data ? fromDbRow(res.data) : null;
-    }).catch(function () {
+    }).catch(function (err) {
+      console.error("[JURAGAN_SUPABASE] updateTransaction exception:", err);
       return null;
     });
   }
@@ -122,13 +132,17 @@
     var filePath = invoice + "-" + Date.now() + "." + ext;
 
     return sb.storage.from(bucket).upload(filePath, file, { upsert: true }).then(function (res) {
-      if (res.error) return null;
+      if (res.error) {
+        console.error("[JURAGAN_SUPABASE] uploadProof error:", res.error);
+        return null;
+      }
       var pub = sb.storage.from(bucket).getPublicUrl(filePath);
       return {
         proofName: file.name,
         proofUrl: pub && pub.data ? pub.data.publicUrl : ""
       };
-    }).catch(function () {
+    }).catch(function (err) {
+      console.error("[JURAGAN_SUPABASE] uploadProof exception:", err);
       return null;
     });
   }
@@ -137,9 +151,14 @@
     var sb = getClient();
     if (!sb) return Promise.resolve(null);
     return sb.from("transactions").select("*").order("created_at", { ascending: false }).limit(50).then(function (res) {
-      if (res.error || !Array.isArray(res.data)) return null;
+      if (res.error) {
+        console.error("[JURAGAN_SUPABASE] fetchTransactions error:", res.error);
+        return null;
+      }
+      if (!Array.isArray(res.data)) return null;
       return res.data.map(fromDbRow);
-    }).catch(function () {
+    }).catch(function (err) {
+      console.error("[JURAGAN_SUPABASE] fetchTransactions exception:", err);
       return null;
     });
   }
