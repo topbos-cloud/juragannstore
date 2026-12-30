@@ -37,9 +37,19 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const supabaseUrl = (process.env.SUPABASE_URL || "https://tuwklipuzpzeritqfeqd.supabase.co").replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+  const adminPassword = String(process.env.ADMIN_PASSWORD || "").trim();
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const rawSupabaseUrl = String(process.env.SUPABASE_URL || "https://tuwklipuzpzeritqfeqd.supabase.co").trim();
+  let supabaseUrl = "https://tuwklipuzpzeritqfeqd.supabase.co";
+  let supabaseHost = "tuwklipuzpzeritqfeqd.supabase.co";
+  try {
+    const parsed = new URL(rawSupabaseUrl);
+    supabaseUrl = parsed.origin;
+    supabaseHost = parsed.host;
+  } catch (_) {
+    supabaseUrl = rawSupabaseUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+    supabaseHost = supabaseUrl;
+  }
 
   if (!adminPassword || !serviceRoleKey) {
     return res.status(500).json({
@@ -48,7 +58,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const suppliedPassword = req.headers["x-admin-password"] || "";
+  const suppliedPassword = String(req.headers["x-admin-password"] || "").trim();
   if (!safeEqual(suppliedPassword, adminPassword)) {
     return res.status(401).json({ ok: false, error: "Password admin salah." });
   }
@@ -70,9 +80,11 @@ export default async function handler(req, res) {
       const data = await sbRes.json();
 
       if (!sbRes.ok) {
+        const msg = (data && data.message) || "Gagal mengambil data transaksi dari Supabase.";
+        const code = (data && data.code) ? `, code: ${data.code}` : "";
         return res.status(sbRes.status).json({
           ok: false,
-          error: (data && data.message) || "Gagal mengambil data transaksi dari Supabase."
+          error: `${msg} (host: ${supabaseHost}${code})`
         });
       }
 
