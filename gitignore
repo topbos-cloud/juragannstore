@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+telegram-bot/.env
+telegram-bot/.env.*
+!telegram-bot/.env.example
+node_modules/
+.vercel
+.DS_Store
