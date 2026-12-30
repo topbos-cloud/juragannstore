@@ -25,20 +25,27 @@ create table if not exists public.transactions (
   created_at timestamptz default now()
 );
 
--- 2. Aktifkan Row Level Security (RLS)
+-- 2. Beri izin akses schema & tabel untuk pengunjung website (role anon)
+grant usage on schema public to anon;
+grant select, insert, update on public.transactions to anon;
+
+-- Aktifkan Row Level Security (RLS)
 alter table public.transactions enable row level security;
 
 -- Policy untuk website (anon): bisa buat pesanan, baca transaksi, dan update bukti transfer oleh pembeli
+drop policy if exists "Allow public insert transactions" on public.transactions;
 create policy "Allow public insert transactions"
   on public.transactions for insert
   to anon
   with check (true);
 
+drop policy if exists "Allow public select transactions" on public.transactions;
 create policy "Allow public select transactions"
   on public.transactions for select
   to anon
   using (true);
 
+drop policy if exists "Allow public update proof and claim" on public.transactions;
 create policy "Allow public update proof and claim"
   on public.transactions for update
   to anon
@@ -53,12 +60,21 @@ insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', true)
 on conflict (id) do nothing;
 
--- Policy Storage: izinkan upload dan lihat bukti transfer
+-- Policy Storage: izinkan upload, update (upsert), dan lihat bukti transfer
+drop policy if exists "Allow public upload payment proofs" on storage.objects;
 create policy "Allow public upload payment proofs"
   on storage.objects for insert
   to anon
   with check (bucket_id = 'payment-proofs');
 
+drop policy if exists "Allow public update payment proofs" on storage.objects;
+create policy "Allow public update payment proofs"
+  on storage.objects for update
+  to anon
+  using (bucket_id = 'payment-proofs')
+  with check (bucket_id = 'payment-proofs');
+
+drop policy if exists "Allow public read payment proofs" on storage.objects;
 create policy "Allow public read payment proofs"
   on storage.objects for select
   to anon
