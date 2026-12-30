@@ -1,6 +1,8 @@
 import crypto from "crypto";
 
 const ALLOWED_STATUS_CLASSES = new Set(["is-warning", "is-info", "is-success", "is-danger"]);
+const DEFAULT_SUPABASE_URL = "https://tuwklipuzpzeritqfeqd.supabase.co";
+const DEFAULT_PROJECT_REF = "tuwklipuzpzeritqfeqd";
 
 function statusClassFromText(status) {
   const s = String(status || "").toLowerCase();
@@ -23,6 +25,17 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function getJwtRef(token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    return payload && payload.ref ? String(payload.ref) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -39,16 +52,21 @@ export default async function handler(req, res) {
 
   const adminPassword = String(process.env.ADMIN_PASSWORD || "").trim();
   const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
-  const rawSupabaseUrl = String(process.env.SUPABASE_URL || "https://tuwklipuzpzeritqfeqd.supabase.co").trim();
-  let supabaseUrl = "https://tuwklipuzpzeritqfeqd.supabase.co";
-  let supabaseHost = "tuwklipuzpzeritqfeqd.supabase.co";
+
+  // Kunci ke proyek utama (sama dengan js/config.js) agar tidak tertimpa
+  // oleh SUPABASE_URL lama dari integrasi Vercel.
+  // Jika suatu saat pindah proyek, atur JURAGAN_SUPABASE_URL di Vercel.
+  const rawSupabaseUrl = String(process.env.JURAGAN_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
+  let supabaseUrl = DEFAULT_SUPABASE_URL;
+  let supabaseHost = `${DEFAULT_PROJECT_REF}.supabase.co`;
+  let expectedRef = DEFAULT_PROJECT_REF;
   try {
     const parsed = new URL(rawSupabaseUrl);
     supabaseUrl = parsed.origin;
     supabaseHost = parsed.host;
+    expectedRef = parsed.hostname.split(".")[0] || DEFAULT_PROJECT_REF;
   } catch (_) {
-    supabaseUrl = rawSupabaseUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
-    supabaseHost = supabaseUrl;
+    supabaseUrl = DEFAULT_SUPABASE_URL;
   }
 
   if (!adminPassword || !serviceRoleKey) {
@@ -61,6 +79,14 @@ export default async function handler(req, res) {
   const suppliedPassword = String(req.headers["x-admin-password"] || "").trim();
   if (!safeEqual(suppliedPassword, adminPassword)) {
     return res.status(401).json({ ok: false, error: "Password admin salah." });
+  }
+
+  const keyRef = getJwtRef(serviceRoleKey);
+  if (keyRef && keyRef !== expectedRef) {
+    return res.status(500).json({
+      ok: false,
+      error: `SUPABASE_SERVICE_ROLE_KEY berasal dari proyek '${keyRef}', padahal website memakai proyek '${expectedRef}'. Salin service_role key dari proyek '${expectedRef}' lalu Redeploy Vercel.`
+    });
   }
 
   const sbHeaders = {
@@ -125,9 +151,11 @@ export default async function handler(req, res) {
       const data = await sbRes.json();
 
       if (!sbRes.ok) {
+        const msg = (data && data.message) || "Gagal memperbarui transaksi di Supabase.";
+        const code = (data && data.code) ? `, code: ${data.code}` : "";
         return res.status(sbRes.status).json({
           ok: false,
-          error: (data && data.message) || "Gagal memperbarui transaksi di Supabase."
+          error: `${msg} (host: ${supabaseHost}${code})`
         });
       }
 
