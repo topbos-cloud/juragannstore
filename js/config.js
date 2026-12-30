@@ -29,8 +29,8 @@ window.JURAGAN_CONFIG = {
   },
   supabase: {
     // Isi dengan Project URL dan anon public key dari Dashboard Supabase -> Project Settings -> API
-    url: "",
-    anonKey: "",
+    url: "https://tuwklipuzpzeritqfeqd.supabase.co/rest/v1/",
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1d2tsaXB1enB6ZXJpdHFmZXFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODkyMzksImV4cCI6MjExNDE2NTIzOX0.qaxJH_-uCobZHJyy7v34nN2WCAchfaxhWhV1h-obzEg",
     bucket: "payment-proofs"
   },
   storageKey: "juragan_store_transactions_v1",
