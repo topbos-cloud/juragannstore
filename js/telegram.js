@@ -38,6 +38,9 @@
     if (tx.proofName) {
       lines.push("<b>Bukti File:</b> " + escapeHtml(tx.proofName));
     }
+    if (tx.proofUrl) {
+      lines.push("<b>Link Bukti:</b> " + escapeHtml(tx.proofUrl));
+    }
 
     lines.push("<b>Status:</b> " + escapeHtml(tx.status));
     lines.push("<b>Waktu:</b> " + escapeHtml(tx.created_at));

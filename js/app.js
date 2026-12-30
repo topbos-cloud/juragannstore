@@ -76,6 +76,9 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
     } catch (e) {}
     updateTxBadge();
+    if (window.JURAGAN_SUPABASE) {
+      window.JURAGAN_SUPABASE.saveTransaction(tx);
+    }
     return tx;
   }
 
@@ -87,7 +90,7 @@
     return list[0] || null;
   }
 
-  function updateTransaction(inv, patch) {
+  function updateTransactionLocal(inv, patch) {
     var list = getTransactions();
     var updated = null;
     for (var i = 0; i < list.length; i++) {
@@ -102,6 +105,14 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     } catch (e) {}
     updateTxBadge();
+    return updated;
+  }
+
+  function updateTransaction(inv, patch) {
+    var updated = updateTransactionLocal(inv, patch);
+    if (window.JURAGAN_SUPABASE) {
+      window.JURAGAN_SUPABASE.updateTransaction(inv, patch);
+    }
     return updated;
   }
 
@@ -677,6 +688,20 @@
           window.open(waBongkarSentUrl, "_blank", "noopener,noreferrer");
         });
 
+        if (window.JURAGAN_SUPABASE) {
+          window.JURAGAN_SUPABASE.subscribeTransactions(tk.invoice, function (remoteTx) {
+            if (!remoteTx) return;
+            updateTransactionLocal(tk.invoice, { status: remoteTx.status, statusClass: remoteTx.statusClass });
+            state.activeTicket = remoteTx;
+            var st = document.getElementById("tbBkrStatus");
+            if (st) {
+              st.textContent = remoteTx.status;
+              st.className = "tb-status-pill " + (remoteTx.statusClass || "is-warning");
+            }
+            showToast("Status tiket diperbarui: " + remoteTx.status);
+          });
+        }
+
         if (timerInterval) clearInterval(timerInterval);
         var tick = function () {
           var el = document.getElementById("tbBongkarTimer");
@@ -900,14 +925,31 @@
     proofIn.addEventListener("change", function () {
       var file = proofIn.files && proofIn.files[0];
       if (!file) return;
-      var updated = updateTransaction(tx.invoice, { proofName: file.name, status: "Menunggu Verifikasi Admin", statusClass: "is-info" });
-      if (updated) tx = updated;
-      document.getElementById("tbProofPreview").textContent = "Bukti terlampir: " + file.name;
+      var previewEl = document.getElementById("tbProofPreview");
       var st = document.getElementById("tbPayStatus");
-      st.textContent = "Menunggu Verifikasi Admin";
-      st.className = "tb-status-pill is-info";
-      notifyTelegram("topup_proof_uploaded", tx);
-      showToast("Bukti transfer berhasil dilampirkan. Silakan konfirmasi ke Admin WA.");
+
+      var applyProof = function (proofName, proofUrl) {
+        var patch = { proofName: proofName, status: "Menunggu Verifikasi Admin", statusClass: "is-info" };
+        if (proofUrl) patch.proofUrl = proofUrl;
+        var updated = updateTransaction(tx.invoice, patch);
+        if (updated) tx = updated;
+        previewEl.innerHTML = "Bukti terlampir: " + escapeHtml(proofName) +
+          (proofUrl ? ' &bull; <a href="' + escapeHtml(proofUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#FDE68A;text-decoration:underline;">Lihat Bukti</a>' : "");
+        st.textContent = "Menunggu Verifikasi Admin";
+        st.className = "tb-status-pill is-info";
+        notifyTelegram("topup_proof_uploaded", tx);
+        showToast("Bukti transfer berhasil dilampirkan. Silakan konfirmasi ke Admin WA.");
+      };
+
+      if (window.JURAGAN_SUPABASE && window.JURAGAN_SUPABASE.isEnabled()) {
+        previewEl.textContent = "Mengunggah bukti ke server...";
+        window.JURAGAN_SUPABASE.uploadProof(tx.invoice, file).then(function (res) {
+          if (res && res.proofUrl) applyProof(res.proofName, res.proofUrl);
+          else applyProof(file.name, "");
+        });
+      } else {
+        applyProof(file.name, "");
+      }
     });
 
     document.getElementById("tbPayDoneBtn").addEventListener("click", function () {
@@ -926,13 +968,32 @@
         "Paket: " + tx.package_name + "\n" +
         "Metode: " + tx.payment_method + "\n" +
         "Total Bayar: " + (tx.total_price || tx.price) +
-        (tx.proofName ? "\nBukti File: " + tx.proofName : "") +
+        (tx.proofUrl ? "\nBukti Transfer: " + tx.proofUrl : (tx.proofName ? "\nBukti File: " + tx.proofName : "")) +
         "\nMohon dicek pembayarannya dan diproses chipnya."
       );
 
       showToast("Status diperbarui! Mengarahkan ke WhatsApp Admin untuk konfirmasi...");
       window.open(waConfirmUrl, "_blank", "noopener,noreferrer");
     });
+
+    if (window.JURAGAN_SUPABASE) {
+      window.JURAGAN_SUPABASE.subscribeTransactions(tx.invoice, function (remoteTx) {
+        if (!remoteTx) return;
+        updateTransactionLocal(tx.invoice, {
+          status: remoteTx.status,
+          statusClass: remoteTx.statusClass,
+          proofName: remoteTx.proofName || tx.proofName,
+          proofUrl: remoteTx.proofUrl || tx.proofUrl
+        });
+        tx = remoteTx;
+        var st = document.getElementById("tbPayStatus");
+        if (st) {
+          st.textContent = remoteTx.status;
+          st.className = "tb-status-pill " + (remoteTx.statusClass || "is-warning");
+        }
+        showToast("Status pesanan diperbarui: " + remoteTx.status);
+      });
+    }
 
     if (timerInterval) clearInterval(timerInterval);
     var tick = function () {
@@ -1039,10 +1100,38 @@
     });
 
     renderList();
+
+    if (window.JURAGAN_SUPABASE && window.JURAGAN_SUPABASE.isEnabled()) {
+      window.JURAGAN_SUPABASE.fetchTransactions().then(function (remoteList) {
+        if (!remoteList) return;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteList));
+        } catch (e) {}
+        updateTxBadge();
+        renderList();
+      });
+
+      window.JURAGAN_SUPABASE.subscribeTransactions(null, function (remoteTx) {
+        if (!remoteTx) return;
+        var existing = getTransactionByInvoice(remoteTx.invoice);
+        if (existing && existing.invoice === remoteTx.invoice) {
+          updateTransactionLocal(remoteTx.invoice, remoteTx);
+        } else {
+          var list = getTransactions();
+          list.unshift(remoteTx);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+          } catch (e) {}
+          updateTxBadge();
+        }
+        renderList();
+      });
+    }
   }
 
   function mount(route) {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (window.JURAGAN_SUPABASE) window.JURAGAN_SUPABASE.unsubscribe();
     updateNav(route);
     if (route === "royal-dream" || route === "higgs-domino") renderTopUp(route);
     else if (route === "bongkar") renderBongkar();

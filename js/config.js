@@ -27,6 +27,12 @@ window.JURAGAN_CONFIG = {
     botToken: "",
     chatId: ""
   },
+  supabase: {
+    // Isi dengan Project URL dan anon public key dari Dashboard Supabase -> Project Settings -> API
+    url: "",
+    anonKey: "",
+    bucket: "payment-proofs"
+  },
   storageKey: "juragan_store_transactions_v1",
   gamesMeta: {
     "royal-dream": {
