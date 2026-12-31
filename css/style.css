@@ -1833,3 +1833,146 @@ input { font-family: inherit; }
   }
 }
 
+/* =========================================================
+   BANK SELECTOR & PAYMENT-FIRST AUTO PROMPT
+   ========================================================= */
+.tb-bank-selector {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(7, 9, 15, 0.58);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  animation: tbFadeIn 0.2s ease;
+}
+.tb-bank-selector-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #7DD3FC;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tb-bank-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tb-bank-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(16, 22, 36, 0.8);
+  border: 1px solid var(--tb-border);
+  color: #FFFFFF;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+.tb-bank-option:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+}
+.tb-bank-option.is-selected {
+  border-color: var(--tb-gold);
+  background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 0 0 1px var(--tb-gold);
+}
+.tb-bank-option-name {
+  font-size: 13px;
+  font-weight: 800;
+}
+.tb-bank-option-sub {
+  font-size: 11px;
+  color: var(--tb-muted);
+}
+.tb-pay-auto-wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+}
+.tb-pay-auto-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.tb-pay-account-box {
+  padding: 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(7, 9, 15, 0.9) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tb-pay-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tb-pay-account-num {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  word-break: break-all;
+}
+.tb-pay-account-holder {
+  font-size: 13px;
+  color: #CBD5E1;
+}
+.tb-pay-account-holder b {
+  color: #FFFFFF;
+}
+.tb-pay-amount-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(7, 9, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.tb-pay-amount-val {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #FDE68A;
+}
+.tb-pay-note {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #CBD5E1;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.09);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  margin-bottom: 16px;
+}
+.tb-pay-placeholder-warn {
+  font-size: 11px;
+  color: #FDE68A;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+@media (max-width: 720px) {
+  .tb-bank-grid {
+    grid-template-columns: 1fr;
+  }
+  .tb-pay-account-num {
+    font-size: 19px;
+  }
+}
+
+
