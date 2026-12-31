@@ -3,12 +3,14 @@
   var PACKAGES = window.JURAGAN_PACKAGES;
   var QRIS = CONFIG.qris;
   var WA_CONFIG = CONFIG.wa;
+  var WA_ADMINS = CONFIG.waAdmins || {};
   var STORAGE_KEY = CONFIG.storageKey;
   var GAMES_META = CONFIG.gamesMeta;
   var PAYMENT_METHODS = CONFIG.paymentMethods;
 
   var appRoot = document.getElementById("tbAppRoot");
   var timerInterval = null;
+  var bannerInterval = null;
   var activeInvoice = "";
   var lastLookup = { player_id: "", phone: "" };
 
@@ -18,8 +20,47 @@
     }
   }
 
-  function getWaUrl(text) {
-    return "https://wa.me/" + WA_CONFIG.number + "?text=" + encodeURIComponent(text || WA_CONFIG.csText);
+  function resolveGameKey(gameKeyOrName) {
+    var s = String(gameKeyOrName || "").toLowerCase();
+    if (s.indexOf("higgs") !== -1 || s.indexOf("domino") !== -1 || s === "hd") return "higgs-domino";
+    if (s.indexOf("royal") !== -1 || s.indexOf("dream") !== -1 || s === "rd") return "royal-dream";
+    return "";
+  }
+
+  function getAdminConfig(gameKeyOrName) {
+    var k = resolveGameKey(gameKeyOrName);
+    if (k && WA_ADMINS[k]) {
+      return WA_ADMINS[k];
+    }
+    return {
+      label: "Admin Juragan Store",
+      shortLabel: "Chat WA",
+      number: WA_CONFIG.number,
+      display: WA_CONFIG.display,
+      csText: WA_CONFIG.csText,
+      bongkarText: WA_CONFIG.bongkarText
+    };
+  }
+
+  function getWaUrl(text, gameKeyOrName) {
+    var admin = getAdminConfig(gameKeyOrName);
+    return "https://wa.me/" + admin.number + "?text=" + encodeURIComponent(text || admin.csText);
+  }
+
+  function updateFloatingWa(route) {
+    var floatBtn = document.getElementById("tbWaFloatBtn");
+    if (!floatBtn) return;
+    var labelEl = floatBtn.querySelector(".tb-wa-float-label");
+    var admin = getAdminConfig(route);
+    if (route === "royal-dream" || route === "higgs-domino") {
+      floatBtn.href = getWaUrl(admin.csText, route);
+      floatBtn.setAttribute("aria-label", "Chat " + admin.label);
+      if (labelEl) labelEl.textContent = admin.label;
+    } else {
+      floatBtn.href = getWaUrl(WA_CONFIG.csText);
+      floatBtn.setAttribute("aria-label", "Chat WhatsApp Juragan Store");
+      if (labelEl) labelEl.textContent = "Chat WhatsApp";
+    }
   }
 
   function escapeHtml(str) {
@@ -43,6 +84,23 @@
         '<text x="24" y="27.5" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="10.5" fill="' + accent2 + '">' + escapeHtml(shortTxt) + '</text>' +
       '</svg>'
     );
+  }
+
+  function gameIconHtml(gameKey, size) {
+    var s = size || 52;
+    var g = GAMES_META[gameKey] || GAMES_META["royal-dream"];
+    if (g && g.icon) {
+      return '<img src="' + escapeHtml(g.icon) + '" alt="' + escapeHtml(g.name) + '" class="tb-game-icon-img" width="' + s + '" height="' + s + '" style="width:' + s + 'px;height:' + s + 'px;flex:0 0 ' + s + 'px;" loading="eager" decoding="async">';
+    }
+    return chipBadgeSvg(gameKey === "higgs-domino" ? "HD" : "RD", gameKey === "higgs-domino", s);
+  }
+
+  function pkgIconHtml(pkg, isHiggs, size) {
+    var s = size || 44;
+    if (pkg && pkg.image) {
+      return '<img src="' + escapeHtml(pkg.image) + '" alt="' + escapeHtml(pkg.label || pkg.code) + '" class="tb-pkg-img" width="' + s + '" height="' + s + '" style="width:' + s + 'px;height:' + s + 'px;flex:0 0 ' + s + 'px;" loading="lazy" decoding="async">';
+    }
+    return chipBadgeSvg(pkg.code, isHiggs, s);
   }
 
   function showToast(msg) {
@@ -157,90 +215,94 @@
     document.querySelectorAll("[data-route]").forEach(function (el) {
       el.classList.toggle("is-active", el.getAttribute("data-route") === navRoute);
     });
+    updateFloatingWa(route);
   }
 
   /* ===================== VIEW: HOME ===================== */
   function renderHome() {
     var rd = GAMES_META["royal-dream"];
     var hd = GAMES_META["higgs-domino"];
-    var waCsUrl = getWaUrl(WA_CONFIG.csText);
-    var waBkrUrl = getWaUrl(WA_CONFIG.bongkarText);
+    var rdAdmin = getAdminConfig("royal-dream");
+    var hdAdmin = getAdminConfig("higgs-domino");
+    var banners = Array.isArray(CONFIG.banners) ? CONFIG.banners : [];
+
+    var slidesHtml = banners.map(function (b, i) {
+      var hasImg = Boolean(b.image);
+      var themeClass = "tb-banner-slide--" + (b.theme || "gold");
+      var bgLayer = hasImg
+        ? '<img src="' + escapeHtml(b.image) + '" alt="' + escapeHtml(b.title) + '" class="tb-banner-bg" loading="' + (i === 0 ? "eager" : "lazy") + '" draggable="false">' +
+          '<div class="tb-banner-overlay"></div>'
+        : "";
+      var sideVisual = !hasImg
+        ? '<div class="tb-banner-visual">' +
+            '<span class="tb-status-dot">Tanpa Biaya Admin</span>' +
+            '<div style="font-family:Space Grotesk,sans-serif;font-size:21px;font-weight:700;color:#FFFFFF;">RD: ' + formatIdr(rd.ratePerB) + ' / 1B</div>' +
+            '<div style="font-family:Space Grotesk,sans-serif;font-size:21px;font-weight:700;color:#6EE7B7;">HD: ' + formatIdr(hd.ratePerB) + ' / 1B</div>' +
+            '<div style="font-size:12px;color:#94A3B8;">Cair ke DANA, OVO, GoPay &amp; Bank</div>' +
+          '</div>'
+        : '<div class="tb-banner-visual tb-banner-visual--compact">' +
+            '<span class="tb-status-dot">Online 24 Jam</span>' +
+            '<div style="font-family:Space Grotesk,sans-serif;font-size:18px;font-weight:700;color:#FDE68A;">Rp 0 Biaya Admin</div>' +
+            '<div style="font-size:12px;color:#E2E8F0;">Harga jujur &bull; Transaksi aman</div>' +
+          '</div>';
+
+      return (
+        '<div class="tb-banner-slide ' + themeClass + (hasImg ? " has-bg" : "") + '">' +
+          bgLayer +
+          '<div class="tb-banner-content">' +
+            '<span class="tb-banner-eyebrow"><i class="bi bi-stars"></i> ' + escapeHtml(b.eyebrow) + '</span>' +
+            (i === 0
+              ? '<h1 class="tb-banner-title">' + escapeHtml(b.title) + '</h1>'
+              : '<h2 class="tb-banner-title">' + escapeHtml(b.title) + '</h2>') +
+            '<p class="tb-banner-desc">' + escapeHtml(b.desc) + '</p>' +
+            '<div class="tb-hero-actions" style="margin-bottom:0;">' +
+              '<a href="' + escapeHtml(b.primaryHref) + '" class="tb-btn tb-btn-primary" draggable="false"><i class="bi ' + escapeHtml(b.primaryIcon || "bi-gem") + '"></i> ' + escapeHtml(b.primaryLabel) + '</a>' +
+              (b.secondaryHref ? '<a href="' + escapeHtml(b.secondaryHref) + '" class="tb-btn tb-btn-secondary" draggable="false"><i class="bi ' + escapeHtml(b.secondaryIcon || "bi-lightning-charge-fill") + '"></i> ' + escapeHtml(b.secondaryLabel) + '</a>' : "") +
+            '</div>' +
+          '</div>' +
+          sideVisual +
+        '</div>'
+      );
+    }).join("");
+
+    var dotsHtml = banners.map(function (_, i) {
+      return '<button type="button" class="tb-banner-dot' + (i === 0 ? " is-active" : "") + '" data-banner-dot="' + i + '" aria-label="Slide ' + (i + 1) + '"></button>';
+    }).join("");
 
     appRoot.innerHTML =
       '<section class="tb-banner-carousel" id="tbHomeBanner" aria-label="Banner Promo Juragan Store">' +
-        '<div class="tb-banner-track" id="tbBannerTrack">' +
-          '<div class="tb-banner-slide tb-banner-slide--gold">' +
-            '<div>' +
-              '<span class="tb-banner-eyebrow"><i class="bi bi-stars"></i> Juragan Store Official</span>' +
-              '<h1 class="tb-banner-title">Top Up &amp; Bongkar Chip Cepat 24 Jam</h1>' +
-              '<p class="tb-banner-desc">Layanan resmi Juragan Store untuk Royal Dream &amp; Higgs Domino dengan pembayaran QRIS resmi dan konfirmasi langsung ke Admin.</p>' +
-              '<div class="tb-hero-actions" style="margin-bottom:0;">' +
-                '<a href="#royal-dream" class="tb-btn tb-btn-primary"><i class="bi bi-gem"></i> Top Up Sekarang</a>' +
-                '<a href="#bongkar" class="tb-btn tb-btn-secondary"><i class="bi bi-lightning-charge-fill" style="color:#FDE68A;"></i> Bongkar Chip</a>' +
-              '</div>' +
-            '</div>' +
-            '<div class="tb-banner-visual">' +
-              '<span class="tb-status-dot">Layanan Online 24/7</span>' +
-              '<div style="font-family:Space Grotesk,sans-serif;font-size:26px;font-weight:700;color:#FDE68A;">QRIS &amp; E-Wallet</div>' +
-              '<div style="font-size:12px;color:#94A3B8;">Notifikasi Pesanan Real-Time ke Admin</div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="tb-banner-slide tb-banner-slide--emerald">' +
-            '<div>' +
-              '<span class="tb-banner-eyebrow" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.4);color:#6EE7B7;"><i class="bi bi-lightning-charge-fill"></i> Tanpa Biaya Admin</span>' +
-              '<h2 class="tb-banner-title">Bongkar Chip Langsung Cair Rp 0 Admin</h2>' +
-              '<p class="tb-banner-desc">Rate tinggi Royal Dream Rp 62.000/1B &amp; Higgs Domino Rp 60.000/1B. Cair ke DANA, OVO, GoPay, atau rekening bank.</p>' +
-              '<div class="tb-hero-actions" style="margin-bottom:0;">' +
-                '<a href="#bongkar" class="tb-btn tb-btn-emerald"><i class="bi bi-cash-coin"></i> Bongkar Chip Sekarang</a>' +
-              '</div>' +
-            '</div>' +
-            '<div class="tb-banner-visual">' +
-              '<div style="font-size:12px;color:#A7F3D0;font-weight:700;">RATE BONGKAR HARI INI</div>' +
-              '<div style="font-family:Space Grotesk,sans-serif;font-size:22px;font-weight:700;color:#FFFFFF;">RD: Rp 62.000 / 1B</div>' +
-              '<div style="font-family:Space Grotesk,sans-serif;font-size:22px;font-weight:700;color:#6EE7B7;">HD: Rp 60.000 / 1B</div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="tb-banner-slide tb-banner-slide--sky">' +
-            '<div>' +
-              '<span class="tb-banner-eyebrow" style="background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.4);color:#7DD3FC;"><i class="bi bi-whatsapp"></i> Layanan Pelanggan 24/7</span>' +
-              '<h2 class="tb-banner-title">Butuh Bantuan? Hubungi WhatsApp Juragan Store</h2>' +
-              '<p class="tb-banner-desc">Tim Customer Service kami siap membantu kendala transaksi, cek status pesanan, dan layanan VIP setiap hari.</p>' +
-              '<div class="tb-hero-actions" style="margin-bottom:0;">' +
-                '<a href="' + waCsUrl + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-emerald"><i class="bi bi-whatsapp"></i> Chat WhatsApp Admin</a>' +
-              '</div>' +
-            '</div>' +
-            '<div class="tb-banner-visual">' +
-              '<i class="bi bi-whatsapp" style="font-size:40px;color:#25D366;"></i>' +
-              '<div style="font-family:Space Grotesk,sans-serif;font-size:18px;font-weight:700;color:#FFFFFF;">' + WA_CONFIG.display + '</div>' +
-              '<div style="font-size:12px;color:#94A3B8;">Respon Cepat &bull; Resmi Juragan Store</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="tb-banner-track" id="tbBannerTrack">' + slidesHtml + '</div>' +
         '<button type="button" class="tb-banner-nav tb-banner-nav--prev" id="tbBannerPrev" aria-label="Slide sebelumnya"><i class="bi bi-chevron-left"></i></button>' +
         '<button type="button" class="tb-banner-nav tb-banner-nav--next" id="tbBannerNext" aria-label="Slide berikutnya"><i class="bi bi-chevron-right"></i></button>' +
-        '<div class="tb-banner-dots" id="tbBannerDots">' +
-          '<button type="button" class="tb-banner-dot is-active" data-banner-dot="0" aria-label="Slide 1"></button>' +
-          '<button type="button" class="tb-banner-dot" data-banner-dot="1" aria-label="Slide 2"></button>' +
-          '<button type="button" class="tb-banner-dot" data-banner-dot="2" aria-label="Slide 3"></button>' +
-        '</div>' +
+        '<div class="tb-banner-dots" id="tbBannerDots">' + dotsHtml + '</div>' +
       '</section>' +
 
+      '<div class="tb-banner-hint"><i class="bi bi-arrows-move"></i> Geser banner ke kiri/kanan untuk melihat promo lainnya</div>' +
+
       '<div class="tb-section-head">' +
-        '<div><h2 class="tb-section-title">Pilih Game Favorit</h2><p class="tb-section-sub">Pilih game untuk mulai top up chip instan</p></div>' +
+        '<div><h2 class="tb-section-title">Pilih Game Favorit</h2><p class="tb-section-sub">Harga transparan tanpa biaya admin apa pun</p></div>' +
+        '<span class="tb-zero-admin-chip"><i class="bi bi-patch-check-fill"></i> Rp 0 Biaya Admin</span>' +
       '</div>' +
       '<div class="tb-games-grid">' +
         [rd, hd].map(function (g) {
           var count = g.key === "royal-dream" ? PACKAGES.royal_dream.length : PACKAGES.higgs_domino.length;
+          var admin = getAdminConfig(g.key);
           return (
-            '<a href="#' + g.key + '" class="tb-game-card">' +
-              '<img src="' + g.cover + '" alt="' + escapeHtml(g.name) + '" class="tb-game-thumb">' +
-              '<div class="tb-game-info">' +
-                '<span class="tb-game-badge">POPULER &bull; ' + g.sold + '</span>' +
-                '<h3 class="tb-game-name">' + g.name + '</h3>' +
-                '<div class="tb-game-meta">' + count + ' pilihan paket mulai Rp 10.000</div>' +
-                '<span class="tb-game-cta">Pesan Sekarang <i class="bi bi-arrow-right"></i></span>' +
+            '<a href="#' + g.key + '" class="tb-game-card-rich tb-game-card-rich--' + g.key + '">' +
+              '<img src="' + escapeHtml(g.cover) + '" alt="" class="tb-game-card-bg" aria-hidden="true" loading="eager" decoding="async">' +
+              '<div class="tb-game-card-shade"></div>' +
+              (g.foreground ? '<img src="' + escapeHtml(g.foreground) + '" alt="" class="tb-game-card-fg" aria-hidden="true" loading="eager" decoding="async">' : "") +
+              '<div class="tb-game-card-body">' +
+                '<div class="tb-game-card-top">' +
+                  '<img src="' + escapeHtml(g.icon) + '" alt="Ikon ' + escapeHtml(g.name) + '" class="tb-game-card-icon" loading="eager" decoding="async">' +
+                  '<span class="tb-game-badge">RP 0 ADMIN &bull; ' + escapeHtml(g.sold) + '</span>' +
+                '</div>' +
+                '<h3 class="tb-game-name">' + escapeHtml(g.name) + '</h3>' +
+                '<div class="tb-game-meta">' + count + ' paket mulai <b>' + escapeHtml(g.startPrice) + '</b> &bull; Bongkar ' + formatIdr(g.ratePerB) + '/1B</div>' +
+                '<div class="tb-game-card-foot">' +
+                  '<span class="tb-game-cta">Top Up Sekarang <i class="bi bi-arrow-right"></i></span>' +
+                  '<span class="tb-game-admin-tag">' + escapeHtml(admin.shortLabel) + '</span>' +
+                '</div>' +
               '</div>' +
             '</a>'
           );
@@ -249,8 +311,9 @@
 
       '<div class="tb-bongkar-banner">' +
         '<div>' +
+          '<span class="tb-banner-eyebrow" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.4);color:#6EE7B7;margin-bottom:8px;"><i class="bi bi-lightning-charge-fill"></i> Rate Bongkar Terbaru</span>' +
           '<h3>Bongkar Chip Langsung &amp; Tanpa Admin</h3>' +
-          '<p>Tukar chip Royal Dream atau Higgs Domino menjadi saldo DANA, OVO, GoPay, atau rekening bank dengan konfirmasi cepat ke Admin WhatsApp.</p>' +
+          '<p>Royal Dream <b>' + formatIdr(rd.ratePerB) + '/1B</b> &bull; Higgs Domino <b>' + formatIdr(hd.ratePerB) + '/1B</b>. Cair cepat ke DANA, OVO, GoPay, ShopeePay, atau rekening bank.</p>' +
         '</div>' +
         '<a href="#bongkar" class="tb-btn tb-btn-emerald" style="white-space:nowrap;"><i class="bi bi-lightning-charge-fill"></i> Mulai Bongkar Chip</a>' +
       '</div>' +
@@ -260,76 +323,198 @@
       '</div>' +
       '<div class="tb-steps-grid">' +
         '<div class="tb-step-card"><div class="tb-step-num">1</div><h4>Masukkan ID Pengguna</h4><p>Ketik ID game tujuan Anda dengan benar dan masukkan nomor WhatsApp aktif untuk konfirmasi.</p></div>' +
-        '<div class="tb-step-card"><div class="tb-step-num">2</div><h4>Pilih Paket &amp; Metode</h4><p>Tentukan nominal chip atau jumlah bongkar serta metode pembayaran atau pencairan.</p></div>' +
-        '<div class="tb-step-card"><div class="tb-step-num">3</div><h4>Bayar &amp; Konfirmasi Admin</h4><p>Scan QRIS resmi Juragan Store lalu konfirmasi ke Admin WhatsApp agar pesanan segera diproses.</p></div>' +
+        '<div class="tb-step-card"><div class="tb-step-num">2</div><h4>Pilih Paket &amp; Metode</h4><p>Pilih nominal chip tanpa biaya admin atau jumlah bongkar serta metode pembayaran / pencairan.</p></div>' +
+        '<div class="tb-step-card"><div class="tb-step-num">3</div><h4>Bayar &amp; Konfirmasi Admin</h4><p>Scan QRIS resmi lalu konfirmasi ke Admin game terkait (Royal Dream atau Higgs Domino).</p></div>' +
       '</div>' +
 
-      '<section class="tb-wa-section" aria-label="Kontak WhatsApp Juragan Store">' +
+      '<section class="tb-wa-section" aria-label="Kontak WhatsApp Admin Juragan Store">' +
         '<div class="tb-section-head" style="margin-bottom:0;">' +
-          '<div><h2 class="tb-section-title">Hubungi WhatsApp Resmi Juragan Store</h2><p class="tb-section-sub">Layanan bantuan &amp; konfirmasi cepat 24 jam</p></div>' +
+          '<div><h2 class="tb-section-title">Hubungi Admin Resmi (Terpisah per Game)</h2><p class="tb-section-sub">Pastikan Anda menghubungi admin sesuai game agar proses lebih cepat</p></div>' +
         '</div>' +
         '<div class="tb-wa-grid">' +
-          '<a href="' + waCsUrl + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card">' +
+          '<a href="' + getWaUrl(rdAdmin.csText, "royal-dream") + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card tb-wa-card--gold">' +
             '<div class="tb-wa-card-left">' +
-              '<div class="tb-wa-icon-box"><i class="bi bi-whatsapp"></i></div>' +
-              '<div><div class="tb-wa-title">CS Top Up &amp; Bantuan</div><div class="tb-wa-sub">WhatsApp: ' + WA_CONFIG.display + '</div></div>' +
+              '<img src="' + escapeHtml(rd.icon) + '" alt="Royal Dream" class="tb-wa-game-icon">' +
+              '<div><div class="tb-wa-title">' + escapeHtml(rdAdmin.label) + '</div><div class="tb-wa-sub">WhatsApp: ' + escapeHtml(rdAdmin.display) + '</div></div>' +
             '</div>' +
-            '<span class="tb-wa-pill">Chat WA &rarr;</span>' +
+            '<span class="tb-wa-pill"><i class="bi bi-whatsapp"></i> Chat RD</span>' +
           '</a>' +
-          '<a href="' + waBkrUrl + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card">' +
+          '<a href="' + getWaUrl(hdAdmin.csText, "higgs-domino") + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card tb-wa-card--emerald">' +
             '<div class="tb-wa-card-left">' +
-              '<div class="tb-wa-icon-box"><i class="bi bi-whatsapp"></i></div>' +
-              '<div><div class="tb-wa-title">Admin Bongkar &amp; VIP</div><div class="tb-wa-sub">Konfirmasi &amp; Pencairan Cepat</div></div>' +
+              '<img src="' + escapeHtml(hd.icon) + '" alt="Higgs Domino" class="tb-wa-game-icon">' +
+              '<div><div class="tb-wa-title">' + escapeHtml(hdAdmin.label) + '</div><div class="tb-wa-sub">WhatsApp: ' + escapeHtml(hdAdmin.display) + '</div></div>' +
             '</div>' +
-            '<span class="tb-wa-pill">Chat WA &rarr;</span>' +
+            '<span class="tb-wa-pill"><i class="bi bi-whatsapp"></i> Chat HD</span>' +
           '</a>' +
         '</div>' +
       '</section>';
 
-    (function initBanner() {
-      var banner = document.getElementById("tbHomeBanner");
-      var track = document.getElementById("tbBannerTrack");
-      var dots = banner ? banner.querySelectorAll("[data-banner-dot]") : [];
-      var prevBtn = document.getElementById("tbBannerPrev");
-      var nextBtn = document.getElementById("tbBannerNext");
-      if (!banner || !track) return;
+    initBannerCarousel(banners.length || 1);
+  }
 
-      var idx = 0;
-      var total = 3;
-      var autoTimer = null;
+  function initBannerCarousel(total) {
+    var banner = document.getElementById("tbHomeBanner");
+    var track = document.getElementById("tbBannerTrack");
+    var dots = banner ? banner.querySelectorAll("[data-banner-dot]") : [];
+    var prevBtn = document.getElementById("tbBannerPrev");
+    var nextBtn = document.getElementById("tbBannerNext");
+    if (!banner || !track || total <= 1) return;
 
-      function goTo(i) {
-        idx = ((i % total) + total) % total;
-        track.style.transform = "translateX(-" + (idx * 100) + "%)";
-        dots.forEach(function (d, di) { d.classList.toggle("is-active", di === idx); });
-      }
+    var idx = 0;
+    var isDragging = false;
+    var startX = 0;
+    var currentX = 0;
+    var didDrag = false;
+    var pointerId = null;
 
-      function startAuto() {
-        stopAuto();
-        autoTimer = setInterval(function () { goTo(idx + 1); }, 4200);
-      }
-      function stopAuto() {
-        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-      }
-
-      if (prevBtn) prevBtn.addEventListener("click", function () { goTo(idx - 1); startAuto(); });
-      if (nextBtn) nextBtn.addEventListener("click", function () { goTo(idx + 1); startAuto(); });
-      dots.forEach(function (d) {
-        d.addEventListener("click", function () {
-          goTo(parseInt(d.getAttribute("data-banner-dot") || "0", 10));
-          startAuto();
-        });
+    function updateDots() {
+      dots.forEach(function (d, di) {
+        d.classList.toggle("is-active", di === idx);
       });
-      banner.addEventListener("mouseenter", stopAuto);
-      banner.addEventListener("mouseleave", startAuto);
+    }
+
+    function setTrackPosition(offsetPx, animate) {
+      if (animate) {
+        track.classList.remove("is-dragging");
+      } else {
+        track.classList.add("is-dragging");
+      }
+      var pct = -idx * 100;
+      if (offsetPx) {
+        track.style.transform = "translate3d(calc(" + pct + "% + " + offsetPx + "px), 0, 0)";
+      } else {
+        track.style.transform = "translate3d(" + pct + "%, 0, 0)";
+      }
+    }
+
+    function goTo(i) {
+      idx = ((i % total) + total) % total;
+      setTrackPosition(0, true);
+      updateDots();
+    }
+
+    function stopAuto() {
+      if (bannerInterval) {
+        clearInterval(bannerInterval);
+        bannerInterval = null;
+      }
+    }
+
+    function startAuto() {
+      stopAuto();
+      bannerInterval = setInterval(function () {
+        if (!isDragging) goTo(idx + 1);
+      }, 5200);
+    }
+
+    // Button controls
+    if (prevBtn) {
+      prevBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        goTo(idx - 1);
+        startAuto();
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        goTo(idx + 1);
+        startAuto();
+      });
+    }
+
+    dots.forEach(function (d) {
+      d.addEventListener("click", function (e) {
+        e.preventDefault();
+        goTo(parseInt(d.getAttribute("data-banner-dot") || "0", 10));
+        startAuto();
+      });
+    });
+
+    // Pointer swipe/drag support (mouse + touch + stylus)
+    banner.addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".tb-banner-nav") || e.target.closest(".tb-banner-dots")) return;
+      isDragging = true;
+      didDrag = false;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      currentX = 0;
+      stopAuto();
+      setTrackPosition(0, false);
+    });
+
+    banner.addEventListener("pointermove", function (e) {
+      if (!isDragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+      var dx = e.clientX - startX;
+      currentX = dx;
+      if (Math.abs(dx) > 8) {
+        didDrag = true;
+        banner.classList.add("is-dragging");
+      }
+      // Gentle resistance at edges
+      var damped = dx;
+      if ((idx === 0 && dx > 0) || (idx === total - 1 && dx < 0)) {
+        damped = dx * 0.35;
+      }
+      setTrackPosition(damped, false);
+    });
+
+    function endDrag(e) {
+      if (!isDragging) return;
+      if (pointerId !== null && e.pointerId !== undefined && e.pointerId !== pointerId) return;
+      isDragging = false;
+      pointerId = null;
+      banner.classList.remove("is-dragging");
+
+      var width = banner.clientWidth || 320;
+      var threshold = Math.min(72, Math.max(40, width * 0.14));
+
+      if (currentX <= -threshold) {
+        goTo(idx + 1);
+      } else if (currentX >= threshold) {
+        goTo(idx - 1);
+      } else {
+        setTrackPosition(0, true);
+      }
+      currentX = 0;
       startAuto();
-    })();
+      // Reset didDrag after click phase finishes
+      setTimeout(function () { didDrag = false; }, 120);
+    }
+
+    banner.addEventListener("pointerup", endDrag);
+    banner.addEventListener("pointercancel", endDrag);
+    banner.addEventListener("pointerleave", function (e) {
+      if (isDragging) endDrag(e);
+      else startAuto();
+    });
+
+    // Prevent accidental navigation when user swipes over a button/link
+    banner.addEventListener("click", function (e) {
+      if (didDrag && e.target.closest("a")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    // Pause on hover (desktop)
+    banner.addEventListener("mouseenter", stopAuto);
+    banner.addEventListener("mouseleave", function () {
+      if (!isDragging) startAuto();
+    });
+
+    goTo(0);
+    startAuto();
   }
 
   /* ===================== VIEW: TOP UP ===================== */
   function renderTopUp(gameKey) {
     var game = GAMES_META[gameKey] || GAMES_META["royal-dream"];
+    var admin = getAdminConfig(gameKey);
     var pkgList = gameKey === "higgs-domino" ? PACKAGES.higgs_domino : PACKAGES.royal_dream;
+    var isHiggs = gameKey === "higgs-domino";
 
     var state = {
       playerId: lastLookup.player_id || "",
@@ -350,6 +535,21 @@
       });
     }
 
+    function renderPkgCard(p) {
+      var isSel = state.selectedPkg && state.selectedPkg.code === p.code;
+      return (
+        '<button type="button" class="tb-pkg-card' + (isSel ? " is-selected" : "") + (p.popular ? " is-popular" : "") + '" data-pkg-code="' + escapeHtml(p.code) + '">' +
+          (p.popular ? '<span class="tb-pkg-tag">BEST</span>' : "") +
+          pkgIconHtml(p, isHiggs, 44) +
+          '<div class="tb-pkg-info">' +
+            '<div class="tb-pkg-title">' + escapeHtml(p.baseLabel) + '</div>' +
+            '<div class="tb-pkg-price">' + escapeHtml(p.total) + '</div>' +
+            '<div class="tb-pkg-noadmin">Rp 0 Admin</div>' +
+          '</div>' +
+        '</button>'
+      );
+    }
+
     function renderView() {
       var filtered = getFilteredPackages();
       appRoot.innerHTML =
@@ -363,11 +563,19 @@
 
         '<div class="tb-topup-layout">' +
           '<div class="tb-topup-main">' +
-            '<div class="tb-card" style="display:flex;align-items:center;gap:16px;padding:18px 22px;">' +
-              chipBadgeSvg(gameKey === "higgs-domino" ? "HD" : "RD", gameKey === "higgs-domino", 56) +
-              '<div>' +
-                '<h1 style="margin:0;font-family:\'Space Grotesk\',sans-serif;font-size:22px;">Top Up ' + game.name + '</h1>' +
-                '<div style="font-size:13px;color:var(--tb-muted);margin-top:2px;">' + game.subtitle + ' &bull; Proses Cepat 24 Jam</div>' +
+            '<div class="tb-card tb-game-hero-card tb-game-hero-card--' + gameKey + '">' +
+              '<img src="' + escapeHtml(game.cover) + '" alt="" class="tb-game-hero-bg" aria-hidden="true">' +
+              '<div class="tb-game-hero-shade"></div>' +
+              '<div class="tb-game-hero-inner">' +
+                gameIconHtml(gameKey, 60) +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="tb-game-hero-badges">' +
+                    '<span class="tb-zero-admin-chip"><i class="bi bi-patch-check-fill"></i> Tanpa Biaya Admin</span>' +
+                    '<span class="tb-game-admin-tag">' + escapeHtml(admin.label) + '</span>' +
+                  '</div>' +
+                  '<h1 style="margin:6px 0 2px;font-family:\'Space Grotesk\',sans-serif;font-size:24px;">Top Up ' + escapeHtml(game.name) + '</h1>' +
+                  '<div style="font-size:13px;color:#CBD5E1;">' + escapeHtml(game.subtitle) + ' &bull; Bongkar ' + formatIdr(game.ratePerB) + '/1B</div>' +
+                '</div>' +
               '</div>' +
             '</div>' +
 
@@ -375,7 +583,7 @@
               '<div class="tb-step-header"><span class="tb-step-badge">1</span><h2 class="tb-step-title">Data Akun &amp; Kontak</h2></div>' +
               '<div class="tb-form-grid">' +
                 '<div class="tb-field">' +
-                  '<label class="tb-label" for="tbPlayerId">ID Pengguna ' + game.name + '</label>' +
+                  '<label class="tb-label" for="tbPlayerId">ID Pengguna ' + escapeHtml(game.name) + '</label>' +
                   '<input type="text" id="tbPlayerId" class="tb-input" placeholder="Masukkan ID Pengguna" value="' + escapeHtml(state.playerId) + '">' +
                 '</div>' +
                 '<div class="tb-field">' +
@@ -396,18 +604,7 @@
                 '<input type="search" id="tbPkgSearch" class="tb-pkg-search" placeholder="Cari nominal..." value="' + escapeHtml(state.search) + '">' +
               '</div>' +
               '<div class="tb-pkg-grid" id="tbPkgGrid">' +
-                filtered.map(function (p) {
-                  var isSel = state.selectedPkg && state.selectedPkg.code === p.code;
-                  return (
-                    '<button type="button" class="tb-pkg-card' + (isSel ? " is-selected" : "") + '" data-pkg-code="' + p.code + '">' +
-                      chipBadgeSvg(p.code, gameKey === "higgs-domino", 40) +
-                      '<div class="tb-pkg-info">' +
-                        '<div class="tb-pkg-title">' + p.baseLabel + '</div>' +
-                        '<div class="tb-pkg-price">' + p.total + '</div>' +
-                      '</div>' +
-                    '</button>'
-                  );
-                }).join("") +
+                filtered.map(renderPkgCard).join("") +
               '</div>' +
             '</div>' +
 
@@ -416,9 +613,9 @@
               '<div class="tb-pay-methods">' +
                 PAYMENT_METHODS.map(function (m) {
                   return (
-                    '<button type="button" class="tb-pay-method' + (state.paymentMethod === m.id ? " is-selected" : "") + '" data-pay-method="' + m.id + '">' +
-                      '<span class="tb-pay-method-name">' + m.name + '</span>' +
-                      '<span class="tb-pay-method-sub">' + m.sub + '</span>' +
+                    '<button type="button" class="tb-pay-method' + (state.paymentMethod === m.id ? " is-selected" : "") + '" data-pay-method="' + escapeHtml(m.id) + '">' +
+                      '<span class="tb-pay-method-name">' + escapeHtml(m.name) + '</span>' +
+                      '<span class="tb-pay-method-sub">' + escapeHtml(m.sub) + '</span>' +
                     '</button>'
                   );
                 }).join("") +
@@ -429,17 +626,19 @@
           '<aside class="tb-topup-sidebar">' +
             '<div class="tb-card">' +
               '<h3 style="margin:0 0 4px;font-family:\'Space Grotesk\',sans-serif;font-size:18px;">Ringkasan Pesanan</h3>' +
-              '<div style="font-size:12px;color:var(--tb-muted);">Periksa detail sebelum lanjut ke pembayaran</div>' +
+              '<div style="font-size:12px;color:var(--tb-muted);">Harga final tanpa biaya admin</div>' +
               '<div class="tb-summary-list">' +
-                '<div class="tb-summary-row"><span>Game</span><strong>' + game.name + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(game.name) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>ID Pengguna</span><strong id="tbSumPid">' + (escapeHtml(state.playerId) || "-") + '</strong></div>' +
-                '<div class="tb-summary-row"><span>Paket</span><strong id="tbSumPkg">' + (state.selectedPkg ? state.selectedPkg.label : "-") + '</strong></div>' +
-                '<div class="tb-summary-row"><span>Harga Paket</span><strong id="tbSumPrice">' + (state.selectedPkg ? state.selectedPkg.price : "-") + '</strong></div>' +
-                '<div class="tb-summary-row"><span>Biaya Layanan</span><strong id="tbSumFee">' + (state.selectedPkg ? state.selectedPkg.adminFee : "-") + '</strong></div>' +
-                '<div class="tb-summary-row"><span>Pembayaran</span><strong id="tbSumMethod">' + state.paymentMethod + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Paket</span><strong id="tbSumPkg">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.label) : "-") + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Harga Paket</span><strong id="tbSumPrice">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.price) : "-") + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;" id="tbSumFee">Rp 0 (Gratis)</strong></div>' +
+                '<div class="tb-summary-row"><span>Pembayaran</span><strong id="tbSumMethod">' + escapeHtml(state.paymentMethod) + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(admin.label) + '</strong></div>' +
               '</div>' +
-              '<div class="tb-summary-total"><span>Total Bayar</span><strong id="tbSumTotal">' + (state.selectedPkg ? state.selectedPkg.total : "-") + '</strong></div>' +
-              '<button type="button" id="tbCheckoutBtn" class="tb-btn tb-btn-primary" style="width:100%;"><i class="bi bi-shield-check"></i> Lanjutkan Pembayaran</button>' +
+              '<div class="tb-summary-total"><span>Total Bayar</span><strong id="tbSumTotal">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.total) : "-") + '</strong></div>' +
+              '<button type="button" id="tbCheckoutBtn" class="tb-btn tb-btn-primary" style="width:100%;margin-bottom:10px;"><i class="bi bi-shield-check"></i> Lanjutkan Pembayaran</button>' +
+              '<a href="' + getWaUrl(admin.csText, gameKey) + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="width:100%;font-size:13px;"><i class="bi bi-whatsapp" style="color:#25D366;"></i> Tanya ' + escapeHtml(admin.label) + '</a>' +
             '</div>' +
           '</aside>' +
         '</div>';
@@ -473,18 +672,9 @@
         state.search = searchEl.value;
         var grid = document.getElementById("tbPkgGrid");
         var filtered = getFilteredPackages();
-        grid.innerHTML = filtered.map(function (p) {
-          var isSel = state.selectedPkg && state.selectedPkg.code === p.code;
-          return (
-            '<button type="button" class="tb-pkg-card' + (isSel ? " is-selected" : "") + '" data-pkg-code="' + p.code + '">' +
-              chipBadgeSvg(p.code, gameKey === "higgs-domino", 40) +
-              '<div class="tb-pkg-info">' +
-                '<div class="tb-pkg-title">' + p.baseLabel + '</div>' +
-                '<div class="tb-pkg-price">' + p.total + '</div>' +
-              '</div>' +
-            '</button>'
-          );
-        }).join("");
+        grid.innerHTML = filtered.length
+          ? filtered.map(renderPkgCard).join("")
+          : '<div style="grid-column:1/-1;text-align:center;color:var(--tb-muted);padding:20px;font-size:13px;">Nominal tidak ditemukan.</div>';
         bindPkgClicks();
       });
 
@@ -500,7 +690,7 @@
               });
               document.getElementById("tbSumPkg").textContent = found.label;
               document.getElementById("tbSumPrice").textContent = found.price;
-              document.getElementById("tbSumFee").textContent = found.adminFee;
+              document.getElementById("tbSumFee").textContent = "Rp 0 (Gratis)";
               document.getElementById("tbSumTotal").textContent = found.total;
             }
           });
@@ -531,6 +721,7 @@
         }
         openConfirmModal({
           game: game,
+          admin: admin,
           playerId: state.playerId,
           phone: state.phone,
           pkg: state.selectedPkg,
@@ -551,9 +742,11 @@
 
     body.innerHTML =
       '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(data.game.name) + '</strong></div>' +
+      '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(data.admin.label) + '</strong></div>' +
       '<div class="tb-summary-row"><span>ID Pengguna</span><strong>' + escapeHtml(data.playerId) + '</strong></div>' +
       '<div class="tb-summary-row"><span>WhatsApp</span><strong>' + escapeHtml(data.phone) + '</strong></div>' +
       '<div class="tb-summary-row"><span>Nominal</span><strong>' + escapeHtml(data.pkg.label) + '</strong></div>' +
+      '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
       '<div class="tb-summary-row"><span>Metode</span><strong>' + escapeHtml(data.paymentMethod) + '</strong></div>' +
       '<div class="tb-summary-row"><span>Total Bayar</span><strong style="color:#FDE68A;font-size:16px;">' + escapeHtml(data.pkg.total) + '</strong></div>';
 
@@ -581,7 +774,7 @@
         phone: data.phone,
         package_name: data.pkg.label,
         price: data.pkg.price,
-        admin_fee: data.pkg.adminFee,
+        admin_fee: "Rp 0",
         total_price: data.pkg.total,
         payment_method: data.paymentMethod,
         created_at: nowStr,
@@ -607,7 +800,7 @@
     var state = {
       gameKey: "royal-dream",
       playerId: lastLookup.player_id || "",
-      chipB: 5,
+      chipB: 1,
       payoutMethod: "DANA",
       payoutNumber: "",
       payoutHolder: "",
@@ -616,29 +809,33 @@
 
     function renderBongkarView() {
       var game = GAMES_META[state.gameKey];
+      var admin = getAdminConfig(state.gameKey);
       var totalPayout = Math.round((Number(state.chipB) || 0) * game.ratePerB);
 
       if (state.activeTicket) {
         var tk = state.activeTicket;
+        var tkAdmin = getAdminConfig(tk.game);
         var waBongkarAskIdUrl = getWaUrl(
-          "Halo Admin Juragan Store, saya ingin konfirmasi Bongkar Chip & meminta ID tujuan:\n" +
+          "Halo " + tkAdmin.label + " Juragan Store, saya ingin konfirmasi Bongkar Chip & meminta ID tujuan:\n" +
           "Invoice: " + tk.invoice + "\n" +
           "Game: " + tk.game + "\n" +
           "ID Pengirim: " + tk.player_id + "\n" +
           "Jumlah: " + tk.chipB + "B\n" +
           "Pencairan: " + tk.payoutMethod + " - " + tk.payoutNumber + " (" + tk.payoutHolder + ")\n" +
-          "Total Cair: " + tk.total_price
+          "Total Cair: " + tk.total_price,
+          tk.game
         );
 
         var waBongkarSentUrl = getWaUrl(
-          "Halo Admin Juragan Store, saya SUDAH MENGIRIM CHIP untuk tiket Bongkar berikut:\n" +
+          "Halo " + tkAdmin.label + " Juragan Store, saya SUDAH MENGIRIM CHIP untuk tiket Bongkar berikut:\n" +
           "Invoice: " + tk.invoice + "\n" +
           "Game: " + tk.game + "\n" +
           "ID Pengirim: " + tk.player_id + "\n" +
           "Jumlah: " + tk.chipB + "B\n" +
           "Pencairan: " + tk.payoutMethod + " - " + tk.payoutNumber + " (" + tk.payoutHolder + ")\n" +
           "Total Cair: " + tk.total_price + "\n" +
-          "Mohon dicek dan diproses pencairannya."
+          "Mohon dicek dan diproses pencairannya.",
+          tk.game
         );
 
         appRoot.innerHTML =
@@ -648,20 +845,22 @@
                 '<div>' +
                   '<span class="tb-status-pill ' + (tk.statusClass || "is-warning") + '" id="tbBkrStatus">' + escapeHtml(tk.status) + '</span>' +
                   '<h2 style="margin:8px 0 2px;font-family:\'Space Grotesk\',sans-serif;font-size:22px;">Tiket Bongkar ' + escapeHtml(tk.invoice) + '</h2>' +
-                  '<div style="font-size:13px;color:var(--tb-muted);">Minta ID tujuan ke Admin WA, kirim chip, lalu konfirmasi ke Admin WA untuk verifikasi &amp; pencairan dana</div>' +
+                  '<div style="font-size:13px;color:var(--tb-muted);">Minta ID tujuan ke <b>' + escapeHtml(tkAdmin.label) + '</b>, kirim chip, lalu konfirmasi untuk pencairan dana</div>' +
                 '</div>' +
                 '<div class="tb-timer-badge"><i class="bi bi-clock"></i> <span id="tbBongkarTimer">15:00</span></div>' +
               '</div>' +
               '<div class="tb-summary-list">' +
                 '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(tk.game) + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(tkAdmin.label) + ' (' + escapeHtml(tkAdmin.display) + ')</strong></div>' +
                 '<div class="tb-summary-row"><span>ID Pengirim</span><strong>' + escapeHtml(tk.player_id) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Jumlah Chip</span><strong>' + tk.chipB + 'B ' + escapeHtml(tk.game) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Tujuan Pencairan</span><strong>' + escapeHtml(tk.payoutMethod) + ' &bull; ' + escapeHtml(tk.payoutNumber) + ' (' + escapeHtml(tk.payoutHolder) + ')</strong></div>' +
+                '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
                 '<div class="tb-summary-row"><span>Total Dana Diterima</span><strong style="color:#6EE7B7;font-size:16px;">' + escapeHtml(tk.total_price) + '</strong></div>' +
               '</div>' +
               '<div id="tbBongkarVerifyBox" style="display:grid;gap:10px;">' +
-                '<a href="' + waBongkarAskIdUrl + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="width:100%;"><i class="bi bi-whatsapp"></i> 1. Minta ID Tujuan Kirim Chip ke Admin WA</a>' +
-                '<button type="button" id="tbBongkarConfirmBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> 2. Saya Sudah Kirim Chip &mdash; Konfirmasi ke Admin WA</button>' +
+                '<a href="' + waBongkarAskIdUrl + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="width:100%;"><i class="bi bi-whatsapp"></i> 1. Minta ID Tujuan ke ' + escapeHtml(tkAdmin.label) + '</a>' +
+                '<button type="button" id="tbBongkarConfirmBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> 2. Saya Sudah Kirim Chip &mdash; Konfirmasi ke ' + escapeHtml(tkAdmin.label) + '</button>' +
                 '<button type="button" id="tbBongkarNewBtn" class="tb-btn tb-btn-secondary" style="width:100%;">Buat Transaksi Bongkar Baru</button>' +
               '</div>' +
             '</div>' +
@@ -684,7 +883,7 @@
             st.className = "tb-status-pill is-info";
           }
           notifyTelegram("bongkar_chip_sent_claimed", updated || tk);
-          showToast("Status diperbarui! Mengarahkan ke WhatsApp Admin untuk verifikasi...");
+          showToast("Status diperbarui! Mengarahkan ke " + tkAdmin.label + "...");
           window.open(waBongkarSentUrl, "_blank", "noopener,noreferrer");
         });
 
@@ -718,10 +917,11 @@
         '<div class="tb-bongkar-wrap">' +
           '<div class="tb-page-header" style="margin-bottom:0;">' +
             '<a href="#home" class="tb-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Beranda</a>' +
+            '<span class="tb-zero-admin-chip"><i class="bi bi-patch-check-fill"></i> Tanpa Potongan Admin</span>' +
           '</div>' +
           '<div style="text-align:center;padding:8px 0;">' +
             '<h1 style="margin:0 0 8px;font-family:\'Space Grotesk\',sans-serif;font-size:clamp(24px,4vw,34px);">Bongkar Chip Langsung &amp; Aman</h1>' +
-            '<p style="margin:0 auto;max-width:560px;font-size:14px;color:var(--tb-muted);">Masukkan ID game Anda, pilih nominal chip, dan konfirmasi pencairan langsung bersama Admin WhatsApp.</p>' +
+            '<p style="margin:0 auto;max-width:560px;font-size:14px;color:var(--tb-muted);">Royal Dream <b>' + formatIdr(GAMES_META["royal-dream"].ratePerB) + '/1B</b> &bull; Higgs Domino <b>' + formatIdr(GAMES_META["higgs-domino"].ratePerB) + '/1B</b>. Tanpa biaya admin apa pun.</p>' +
           '</div>' +
 
           '<div class="tb-card">' +
@@ -729,10 +929,11 @@
             '<div class="tb-bongkar-games">' +
               Object.keys(GAMES_META).map(function (k) {
                 var g = GAMES_META[k];
+                var a = getAdminConfig(k);
                 return (
                   '<button type="button" class="tb-bongkar-game-btn' + (k === state.gameKey ? " is-active" : "") + '" data-bkr-game="' + k + '">' +
-                    chipBadgeSvg(k === "higgs-domino" ? "HD" : "RD", k === "higgs-domino", 42) +
-                    '<div><div style="font-weight:800;font-size:15px;">' + g.name + '</div><div style="font-size:12px;color:#FDE68A;font-weight:700;">Rate: ' + formatIdr(g.ratePerB) + ' / 1B</div></div>' +
+                    gameIconHtml(k, 46) +
+                    '<div><div style="font-weight:800;font-size:15px;">' + escapeHtml(g.name) + '</div><div style="font-size:12px;color:#FDE68A;font-weight:700;">Rate: ' + formatIdr(g.ratePerB) + ' / 1B</div><div style="font-size:11px;color:var(--tb-muted);">' + escapeHtml(a.label) + '</div></div>' +
                   '</button>'
                 );
               }).join("") +
@@ -767,22 +968,24 @@
               }).join("") +
             '</div>' +
             '<div class="tb-form-grid" style="margin-bottom:16px;">' +
-              '<input type="text" id="bkrPayNum" class="tb-input" placeholder="Nomor ' + state.payoutMethod + ' / Rekening" value="' + escapeHtml(state.payoutNumber) + '">' +
+              '<input type="text" id="bkrPayNum" class="tb-input" placeholder="Nomor ' + escapeHtml(state.payoutMethod) + ' / Rekening" value="' + escapeHtml(state.payoutNumber) + '">' +
               '<input type="text" id="bkrPayHolder" class="tb-input" placeholder="Nama Pemilik Rekening" value="' + escapeHtml(state.payoutHolder) + '">' +
             '</div>' +
             '<div class="tb-summary-list">' +
-              '<div class="tb-summary-row"><span>Game &amp; Rate</span><strong>' + game.name + ' (' + formatIdr(game.ratePerB) + '/B)</strong></div>' +
+              '<div class="tb-summary-row"><span>Game &amp; Rate</span><strong>' + escapeHtml(game.name) + ' (' + formatIdr(game.ratePerB) + '/B)</strong></div>' +
+              '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(admin.label) + '</strong></div>' +
               '<div class="tb-summary-row"><span>Nominal Bongkar</span><strong id="bkrSumChip">' + state.chipB + 'B Chip</strong></div>' +
               '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
             '</div>' +
             '<div class="tb-summary-total"><span>Total Dana Diterima</span><strong id="bkrSumTotal">' + formatIdr(totalPayout) + '</strong></div>' +
-            '<button type="button" id="bkrSubmitBtn" class="tb-btn tb-btn-primary" style="width:100%;"><i class="bi bi-ticket-detailed"></i> Buat Tiket Bongkar &amp; Konfirmasi Admin</button>' +
+            '<button type="button" id="bkrSubmitBtn" class="tb-btn tb-btn-primary" style="width:100%;"><i class="bi bi-ticket-detailed"></i> Buat Tiket Bongkar &amp; Hubungi ' + escapeHtml(admin.label) + '</button>' +
           '</div>' +
         '</div>';
 
       appRoot.querySelectorAll("[data-bkr-game]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           state.gameKey = btn.getAttribute("data-bkr-game");
+          updateFloatingWa(state.gameKey);
           renderBongkarView();
         });
       });
@@ -843,7 +1046,7 @@
           type: "bongkar",
           invoice: inv,
           game: g.name,
-          sourceRoute: "bongkar",
+          sourceRoute: g.key,
           player_id: state.playerId,
           phone: state.payoutNumber,
           package_name: "Bongkar " + state.chipB + "B Chip",
@@ -885,6 +1088,9 @@
       return;
     }
 
+    var txAdmin = getAdminConfig(tx.game);
+    updateFloatingWa(resolveGameKey(tx.game));
+
     appRoot.innerHTML =
       '<div style="max-width:920px;margin:0 auto 16px;">' +
         '<a href="#transaksi" class="tb-back-link"><i class="bi bi-arrow-left"></i> Lihat Riwayat Transaksi</a>' +
@@ -901,8 +1107,10 @@
           '</div>' +
           '<div class="tb-summary-list">' +
             '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(tx.game) + '</strong></div>' +
+            '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(txAdmin.label) + ' (' + escapeHtml(txAdmin.display) + ')</strong></div>' +
             '<div class="tb-summary-row"><span>ID Pengguna</span><strong>' + escapeHtml(tx.player_id) + '</strong></div>' +
             '<div class="tb-summary-row"><span>Paket</span><strong>' + escapeHtml(tx.package_name) + '</strong></div>' +
+            '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
             '<div class="tb-summary-row"><span>Metode</span><strong>' + escapeHtml(tx.payment_method) + '</strong></div>' +
             '<div class="tb-summary-row"><span>Total Pembayaran</span><strong style="color:#FDE68A;font-size:16px;">' + escapeHtml(tx.total_price || tx.price) + '</strong></div>' +
           '</div>' +
@@ -910,7 +1118,7 @@
             '<label class="tb-label" for="tbProofInput">Upload Bukti Transfer (Opsional)</label>' +
             '<input type="file" id="tbProofInput" accept="image/*" class="tb-input" style="padding:9px 12px;font-size:12px;">' +
             '<div id="tbProofPreview" style="font-size:12px;color:#6EE7B7;">' + (tx.proofName ? "Bukti terlampir: " + escapeHtml(tx.proofName) : "") + '</div>' +
-            '<button type="button" id="tbPayDoneBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> Saya Sudah Bayar &mdash; Konfirmasi ke Admin WA</button>' +
+            '<button type="button" id="tbPayDoneBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> Saya Sudah Bayar &mdash; Konfirmasi ke ' + escapeHtml(txAdmin.label) + '</button>' +
           '</div>' +
         '</div>' +
 
@@ -938,7 +1146,7 @@
         st.textContent = "Menunggu Verifikasi Admin";
         st.className = "tb-status-pill is-info";
         notifyTelegram("topup_proof_uploaded", tx);
-        showToast("Bukti transfer berhasil dilampirkan. Silakan konfirmasi ke Admin WA.");
+        showToast("Bukti transfer berhasil dilampirkan. Silakan konfirmasi ke " + txAdmin.label + ".");
       };
 
       if (window.JURAGAN_SUPABASE && window.JURAGAN_SUPABASE.isEnabled()) {
@@ -961,7 +1169,7 @@
       notifyTelegram("topup_payment_claimed", tx);
 
       var waConfirmUrl = getWaUrl(
-        "Halo Admin Juragan Store, saya SUDAH BAYAR pesanan Top Up berikut:\n" +
+        "Halo " + txAdmin.label + " Juragan Store, saya SUDAH BAYAR pesanan Top Up berikut:\n" +
         "Invoice: " + tx.invoice + "\n" +
         "Game: " + tx.game + "\n" +
         "ID Pengguna: " + tx.player_id + "\n" +
@@ -969,10 +1177,11 @@
         "Metode: " + tx.payment_method + "\n" +
         "Total Bayar: " + (tx.total_price || tx.price) +
         (tx.proofUrl ? "\nBukti Transfer: " + tx.proofUrl : (tx.proofName ? "\nBukti File: " + tx.proofName : "")) +
-        "\nMohon dicek pembayarannya dan diproses chipnya."
+        "\nMohon dicek pembayarannya dan diproses chipnya.",
+        tx.game
       );
 
-      showToast("Status diperbarui! Mengarahkan ke WhatsApp Admin untuk konfirmasi...");
+      showToast("Status diperbarui! Mengarahkan ke " + txAdmin.label + "...");
       window.open(waConfirmUrl, "_blank", "noopener,noreferrer");
     });
 
@@ -1060,6 +1269,7 @@
 
       resultsEl.innerHTML = filtered.map(function (tx) {
         var isBkr = tx.type === "bongkar";
+        var txAdmin = getAdminConfig(tx.game);
         return (
           '<div class="tb-tx-item">' +
             '<div class="tb-tx-head">' +
@@ -1074,7 +1284,10 @@
               '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">Metode</div><div class="tb-tx-metric-val">' + escapeHtml(tx.payment_method) + '</div></div>' +
               '<div class="tb-tx-metric"><div class="tb-tx-metric-lbl">' + (isBkr ? "Dana Cair" : "Total Bayar") + '</div><div class="tb-tx-metric-val" style="color:#FDE68A;">' + escapeHtml(tx.total_price || tx.price) + '</div></div>' +
             '</div>' +
-            (!isBkr ? '<div><button type="button" class="tb-btn tb-btn-primary" style="padding:9px 16px;font-size:12px;" data-open-pay="' + escapeHtml(tx.invoice) + '"><i class="bi bi-qr-code"></i> ' + (tx.status === "Menunggu Pembayaran" ? "Lanjutkan Pembayaran &amp; QRIS" : "Lihat Detail &amp; QRIS") + '</button></div>' : '') +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              (!isBkr ? '<button type="button" class="tb-btn tb-btn-primary" style="padding:9px 16px;font-size:12px;" data-open-pay="' + escapeHtml(tx.invoice) + '"><i class="bi bi-qr-code"></i> ' + (tx.status === "Menunggu Pembayaran" ? "Lanjutkan Pembayaran &amp; QRIS" : "Lihat Detail &amp; QRIS") + '</button>' : '') +
+              '<a href="' + getWaUrl("Halo " + txAdmin.label + ", saya ingin cek status transaksi " + tx.invoice + " (" + tx.game + ").", tx.game) + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="padding:9px 14px;font-size:12px;"><i class="bi bi-whatsapp" style="color:#25D366;"></i> Hubungi ' + escapeHtml(txAdmin.shortLabel) + '</a>' +
+            '</div>' +
           '</div>'
         );
       }).join("");
@@ -1131,6 +1344,7 @@
 
   function mount(route) {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (bannerInterval) { clearInterval(bannerInterval); bannerInterval = null; }
     if (window.JURAGAN_SUPABASE) window.JURAGAN_SUPABASE.unsubscribe();
     updateNav(route);
     if (route === "royal-dream" || route === "higgs-domino") renderTopUp(route);
