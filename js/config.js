@@ -106,7 +106,7 @@ window.JURAGAN_CONFIG = {
       shortName: "RD",
       subtitle: "Koin Emas Royal Dream",
       ratePerB: 57000,
-      startPrice: "Rp 10.000",
+      startPrice: "Rp 8.000",
       cover: "assets/images/home/royal-bg.webp",
       foreground: "assets/images/home/royal-fg.webp",
       icon: "assets/images/home/royal-icon.webp",
@@ -122,7 +122,7 @@ window.JURAGAN_CONFIG = {
       shortName: "HD",
       subtitle: "Kartu & Koin Higgs Domino Island",
       ratePerB: 50000,
-      startPrice: "Rp 12.000",
+      startPrice: "Rp 10.000",
       cover: "assets/images/home/higgs-bg.webp",
       foreground: "assets/images/home/higgs-fg.webp",
       icon: "assets/images/home/higgs-icon.webp",
@@ -135,10 +135,83 @@ window.JURAGAN_CONFIG = {
   },
   paymentMethods: [
     { id: "QRIS", name: "QRIS All Payment", sub: "Scan semua e-wallet & bank" },
-    { id: "DANA", name: "DANA", sub: "Verifikasi via Admin WA" },
-    { id: "OVO", name: "OVO", sub: "Verifikasi via Admin WA" },
-    { id: "GoPay", name: "GoPay", sub: "Verifikasi via Admin WA" },
-    { id: "ShopeePay", name: "ShopeePay", sub: "Verifikasi via Admin WA" },
-    { id: "BCA", name: "Transfer Bank", sub: "BCA / BRI / Mandiri" }
-  ]
+    { id: "DANA", name: "DANA", sub: "Instruksi otomatis DANA" },
+    { id: "OVO", name: "OVO", sub: "Instruksi otomatis OVO" },
+    { id: "GoPay", name: "GoPay", sub: "Instruksi otomatis GoPay" },
+    { id: "ShopeePay", name: "ShopeePay", sub: "Instruksi otomatis ShopeePay" },
+    { id: "BANK", name: "Transfer Bank", sub: "Pilih BCA / BRI / Mandiri / BNI" }
+  ],
+  paymentBanks: [
+    { id: "BCA", name: "Bank BCA", shortName: "BCA", sub: "Bank Central Asia" },
+    { id: "BRI", name: "Bank BRI", shortName: "BRI", sub: "Bank Rakyat Indonesia" },
+    { id: "Mandiri", name: "Bank Mandiri", shortName: "Mandiri", sub: "Bank Mandiri" },
+    { id: "BNI", name: "Bank BNI", shortName: "BNI", sub: "Bank Negara Indonesia" }
+  ],
+  // Ganti nomor rekening / e-wallet dan atas nama di bawah dengan data asli Anda
+  paymentAccounts: {
+    DANA: {
+      label: "DANA",
+      type: "ewallet",
+      number: "0851-2321-5626",
+      holder: "JURAGAN STORE",
+      color: "#118EEA",
+      note: "Buka aplikasi DANA → Kirim → Masukkan nomor di atas & transfer sesuai nominal."
+    },
+    OVO: {
+      label: "OVO",
+      type: "ewallet",
+      number: "0851-2321-5626",
+      holder: "JURAGAN STORE",
+      color: "#4C3494",
+      note: "Buka aplikasi OVO → Transfer → Ke Sesama OVO → Masukkan nomor & nominal pas."
+    },
+    GoPay: {
+      label: "GoPay",
+      type: "ewallet",
+      number: "0851-2321-5626",
+      holder: "JURAGAN STORE",
+      color: "#00AED6",
+      note: "Buka aplikasi Gojek/GoPay → Bayar/Kirim → Masukkan nomor & nominal pas."
+    },
+    ShopeePay: {
+      label: "ShopeePay",
+      type: "ewallet",
+      number: "0851-2321-5626",
+      holder: "JURAGAN STORE",
+      color: "#EE4D2D",
+      note: "Buka aplikasi Shopee → ShopeePay → Transfer ke Kontak/Nomor → Masukkan nominal pas."
+    },
+    BCA: {
+      label: "Bank BCA",
+      type: "bank",
+      number: "ISI-NO-REK-BCA",
+      holder: "JURAGAN STORE",
+      color: "#005CAA",
+      note: "Buka m-BCA / KlikBCA / ATM → Transfer ke Rekening BCA di atas sesuai nominal."
+    },
+    BRI: {
+      label: "Bank BRI",
+      type: "bank",
+      number: "ISI-NO-REK-BRI",
+      holder: "JURAGAN STORE",
+      color: "#00529C",
+      note: "Buka BRImo / ATM BRI → Transfer ke Rekening BRI di atas sesuai nominal."
+    },
+    Mandiri: {
+      label: "Bank Mandiri",
+      type: "bank",
+      number: "ISI-NO-REK-MANDIRI",
+      holder: "JURAGAN STORE",
+      color: "#003D79",
+      note: "Buka Livin' by Mandiri / ATM → Transfer ke Rekening Mandiri di atas sesuai nominal."
+    },
+    BNI: {
+      label: "Bank BNI",
+      type: "bank",
+      number: "ISI-NO-REK-BNI",
+      holder: "JURAGAN STORE",
+      color: "#F15A22",
+      note: "Buka BNI Mobile / wondr / ATM → Transfer ke Rekening BNI di atas sesuai nominal."
+    }
+  }
 };

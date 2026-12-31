@@ -8,6 +8,26 @@
   var STORAGE_KEY = CONFIG.storageKey;
   var GAMES_META = CONFIG.gamesMeta;
   var PAYMENT_METHODS = CONFIG.paymentMethods;
+  var PAYMENT_BANKS = CONFIG.paymentBanks || [];
+  var PAYMENT_ACCOUNTS = CONFIG.paymentAccounts || {};
+
+  function resolvePaymentAccount(methodStr) {
+    var s = String(methodStr || "").trim();
+    var upper = s.toUpperCase();
+    if (upper === "QRIS" || upper.indexOf("QRIS") !== -1) return null;
+    if (PAYMENT_ACCOUNTS[s]) return PAYMENT_ACCOUNTS[s];
+    var keys = Object.keys(PAYMENT_ACCOUNTS);
+    for (var i = 0; i < keys.length; i++) {
+      if (upper.indexOf(keys[i].toUpperCase()) !== -1) {
+        return PAYMENT_ACCOUNTS[keys[i]];
+      }
+    }
+    return null;
+  }
+
+  function parseAmountDigits(priceStr) {
+    return String(priceStr || "").replace(/\D/g, "");
+  }
 
   var appRoot = document.getElementById("tbAppRoot");
   var timerInterval = null;
@@ -630,8 +650,17 @@
       filter: "all",
       search: "",
       selectedPkg: pkgList[0],
-      paymentMethod: PAYMENT_METHODS[0].id
+      paymentMethod: PAYMENT_METHODS[0].id,
+      selectedBank: PAYMENT_BANKS[0] ? PAYMENT_BANKS[0].id : "BCA"
     };
+
+    function getDisplayPaymentMethod() {
+      if (state.paymentMethod === "BANK") {
+        var bk = PAYMENT_BANKS.find(function (b) { return b.id === state.selectedBank; });
+        return "Transfer Bank - " + (bk ? bk.shortName : state.selectedBank);
+      }
+      return state.paymentMethod;
+    }
 
     function getFilteredPackages() {
       return pkgList.filter(function (p) {
@@ -728,6 +757,23 @@
                   );
                 }).join("") +
               '</div>' +
+              '<div class="tb-bank-selector" id="tbBankSelector" style="display:' + (state.paymentMethod === "BANK" ? "block" : "none") + ';">' +
+                '<div class="tb-bank-selector-title"><i class="bi bi-bank"></i> Pilih Bank Tujuan Transfer</div>' +
+                '<div class="tb-bank-grid">' +
+                  PAYMENT_BANKS.map(function (bk) {
+                    var isBkSel = state.selectedBank === bk.id;
+                    return (
+                      '<button type="button" class="tb-bank-option' + (isBkSel ? " is-selected" : "") + '" data-bank-id="' + escapeHtml(bk.id) + '">' +
+                        '<div>' +
+                          '<div class="tb-bank-option-name">' + escapeHtml(bk.name) + '</div>' +
+                          '<div class="tb-bank-option-sub">' + escapeHtml(bk.sub) + '</div>' +
+                        '</div>' +
+                        '<i class="bi ' + (isBkSel ? "bi-check-circle-fill" : "bi-circle") + '" style="color:' + (isBkSel ? "#FDE68A" : "#64748B") + ';font-size:16px;"></i>' +
+                      '</button>'
+                    );
+                  }).join("") +
+                '</div>' +
+              '</div>' +
             '</div>' +
           '</div>' +
 
@@ -741,7 +787,7 @@
                 '<div class="tb-summary-row"><span>Paket</span><strong id="tbSumPkg">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.label) : "-") + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Harga Paket</span><strong id="tbSumPrice">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.price) : "-") + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;" id="tbSumFee">Rp 0 (Gratis)</strong></div>' +
-                '<div class="tb-summary-row"><span>Pembayaran</span><strong id="tbSumMethod">' + escapeHtml(state.paymentMethod) + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Pembayaran</span><strong id="tbSumMethod">' + escapeHtml(getDisplayPaymentMethod()) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(admin.label) + '</strong></div>' +
               '</div>' +
               '<div class="tb-summary-total"><span>Total Bayar</span><strong id="tbSumTotal">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.total) : "-") + '</strong></div>' +
@@ -812,7 +858,25 @@
           appRoot.querySelectorAll("[data-pay-method]").forEach(function (b) {
             b.classList.toggle("is-selected", b.getAttribute("data-pay-method") === state.paymentMethod);
           });
-          document.getElementById("tbSumMethod").textContent = state.paymentMethod;
+          var bankBox = document.getElementById("tbBankSelector");
+          if (bankBox) bankBox.style.display = state.paymentMethod === "BANK" ? "block" : "none";
+          document.getElementById("tbSumMethod").textContent = getDisplayPaymentMethod();
+        });
+      });
+
+      appRoot.querySelectorAll("[data-bank-id]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.selectedBank = btn.getAttribute("data-bank-id");
+          appRoot.querySelectorAll("[data-bank-id]").forEach(function (b) {
+            var isSel = b.getAttribute("data-bank-id") === state.selectedBank;
+            b.classList.toggle("is-selected", isSel);
+            var ic = b.querySelector("i");
+            if (ic) {
+              ic.className = "bi " + (isSel ? "bi-check-circle-fill" : "bi-circle");
+              ic.style.color = isSel ? "#FDE68A" : "#64748B";
+            }
+          });
+          document.getElementById("tbSumMethod").textContent = getDisplayPaymentMethod();
         });
       });
 
@@ -833,7 +897,7 @@
           playerId: state.playerId,
           phone: state.phone,
           pkg: state.selectedPkg,
-          paymentMethod: state.paymentMethod
+          paymentMethod: getDisplayPaymentMethod()
         });
       });
     }
@@ -847,6 +911,11 @@
     var submitBtn = document.getElementById("tbConfirmSubmitBtn");
     var closeBtn = document.getElementById("tbCloseModalBtn");
     var cancelBtn = document.getElementById("tbCancelModalBtn");
+
+    var isQris = String(data.paymentMethod || "").toUpperCase().indexOf("QRIS") !== -1;
+    submitBtn.innerHTML = isQris
+      ? '<i class="bi bi-qr-code-scan"></i> Buat Pesanan &amp; Tampilkan QR'
+      : '<i class="bi bi-credit-card-2-front"></i> Lanjut Bayar via ' + escapeHtml(data.paymentMethod);
 
     body.innerHTML =
       '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(data.game.name) + '</strong></div>' +
@@ -885,6 +954,7 @@
         admin_fee: "Rp 0",
         total_price: data.pkg.total,
         payment_method: data.paymentMethod,
+        paymentStarted: false,
         created_at: nowStr,
         expires_at: Date.now() + 15 * 60 * 1000,
         status: "Menunggu Pembayaran",
@@ -1317,10 +1387,117 @@
 
     var txAdmin = getAdminConfig(tx.game);
     updateFloatingWa(resolveGameKey(tx.game));
+    var payAccount = resolvePaymentAccount(tx.payment_method);
+    var amountDigits = parseAmountDigits(tx.total_price || tx.price);
+    var isWaitingFirstPrompt = tx.paymentStarted === false && tx.status === "Menunggu Pembayaran";
+
+    function startPayTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      var tick = function () {
+        var el = document.getElementById("tbPayTimer");
+        if (!el) return;
+        var diff = Math.max(0, Math.floor(((tx.expires_at || Date.now()) - Date.now()) / 1000));
+        el.textContent = String(Math.floor(diff / 60)).padStart(2, "0") + ":" + String(diff % 60).padStart(2, "0");
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    if (isWaitingFirstPrompt) {
+      var isPlaceholder = payAccount && String(payAccount.number || "").indexOf("ISI-") === 0;
+      var bodyPromptHtml = "";
+
+      if (payAccount) {
+        bodyPromptHtml =
+          '<div class="tb-pay-account-box" style="border-color:' + escapeHtml(payAccount.color || "#F59E0B") + ';">' +
+            '<div class="tb-pay-account-row">' +
+              '<div>' +
+                '<div style="font-size:11px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#94A3B8;">' + (payAccount.type === "bank" ? "Nomor Rekening Tujuan" : "Nomor " + escapeHtml(payAccount.label) + " Tujuan") + '</div>' +
+                '<div class="tb-pay-account-num">' + escapeHtml(payAccount.number) + '</div>' +
+                '<div class="tb-pay-account-holder">Atas Nama: <b>' + escapeHtml(payAccount.holder) + '</b></div>' +
+              '</div>' +
+              (!isPlaceholder
+                ? '<button type="button" class="tb-copy-btn" id="tbCopyPayNumBtn"><i class="bi bi-clipboard-check"></i> Salin Nomor</button>'
+                : '') +
+            '</div>' +
+            (isPlaceholder
+              ? '<div class="tb-pay-placeholder-warn"><i class="bi bi-exclamation-triangle-fill"></i> Nomor rekening <b>' + escapeHtml(payAccount.label) + '</b> belum diisi di <code>js/config.js</code> (<code>paymentAccounts.' + escapeHtml(payAccount.label.replace(/^Bank\s+/i, "")) + '.number</code>). Silakan hubungi Admin atau bayar via QRIS.</div>'
+              : '') +
+            '<div class="tb-pay-amount-box">' +
+              '<div>' +
+                '<div style="font-size:11px;color:var(--tb-muted);font-weight:700;">TOTAL BAYAR PAS</div>' +
+                '<div class="tb-pay-amount-val">' + escapeHtml(tx.total_price || tx.price) + '</div>' +
+              '</div>' +
+              '<button type="button" class="tb-copy-btn" id="tbCopyPayAmtBtn"><i class="bi bi-copy"></i> Salin Nominal</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="tb-pay-note"><i class="bi bi-info-circle-fill" style="color:#7DD3FC;"></i> ' + escapeHtml(payAccount.note || "Silakan transfer sesuai nominal di atas, lalu klik tombol di bawah untuk melanjutkan ke halaman upload bukti & konfirmasi admin.") + '</div>';
+      } else {
+        bodyPromptHtml =
+          '<div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:16px;">' +
+            '<div class="tb-pay-amount-box" style="width:100%;margin-bottom:14px;">' +
+              '<div style="text-align:left;">' +
+                '<div style="font-size:11px;color:var(--tb-muted);font-weight:700;">TOTAL BAYAR PAS</div>' +
+                '<div class="tb-pay-amount-val">' + escapeHtml(tx.total_price || tx.price) + '</div>' +
+              '</div>' +
+              '<button type="button" class="tb-copy-btn" id="tbCopyPayAmtBtn"><i class="bi bi-copy"></i> Salin Nominal</button>' +
+            '</div>' +
+            buildStaticQrisCard() +
+          '</div>';
+      }
+
+      appRoot.innerHTML =
+        '<div class="tb-pay-auto-wrap">' +
+          '<a href="#' + escapeHtml(resolveGameKey(tx.game) || "royal-dream") + '" class="tb-back-link" style="justify-self:start;"><i class="bi bi-arrow-left"></i> Kembali ke Menu Top Up</a>' +
+          '<div class="tb-card">' +
+            '<div class="tb-pay-auto-head">' +
+              '<div>' +
+                '<span class="tb-status-pill is-warning"><i class="bi bi-wallet2"></i> Langkah 1 dari 2 &bull; Selesaikan Pembayaran</span>' +
+                '<h2 style="margin:8px 0 3px;font-family:\'Space Grotesk\',sans-serif;font-size:22px;">Bayar via ' + escapeHtml(tx.payment_method) + '</h2>' +
+                '<div style="font-size:12px;color:var(--tb-muted);">Invoice: <b>' + escapeHtml(tx.invoice) + '</b> &bull; ' + escapeHtml(tx.game) + ' (' + escapeHtml(tx.package_name) + ')</div>' +
+              '</div>' +
+              '<div class="tb-timer-badge"><i class="bi bi-clock"></i> <span id="tbPayTimer">15:00</span></div>' +
+            '</div>' +
+            bodyPromptHtml +
+            '<div style="display:grid;gap:10px;">' +
+              '<button type="button" id="tbAutoPaidNextBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-check-circle-fill"></i> Saya Sudah Membayar &mdash; Lanjut Konfirmasi</button>' +
+              '<button type="button" id="tbShowQrisAltBtn" class="tb-btn tb-btn-secondary" style="width:100%;font-size:13px;"><i class="bi bi-qr-code"></i> ' + (payAccount ? "Bayar Pakai QRIS Saja" : "Lihat Detail Pesanan") + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      var copyNumBtn = document.getElementById("tbCopyPayNumBtn");
+      if (copyNumBtn && payAccount) {
+        copyNumBtn.addEventListener("click", function () {
+          copyTextToClipboard(String(payAccount.number).replace(/[^0-9A-Za-z]/g, ""), "Nomor " + payAccount.label);
+        });
+      }
+      var copyAmtBtn = document.getElementById("tbCopyPayAmtBtn");
+      if (copyAmtBtn) {
+        copyAmtBtn.addEventListener("click", function () {
+          copyTextToClipboard(amountDigits || (tx.total_price || tx.price), "Nominal");
+        });
+      }
+      document.getElementById("tbAutoPaidNextBtn").addEventListener("click", function () {
+        updateTransactionLocal(tx.invoice, { paymentStarted: true });
+        showToast("Silakan upload bukti & konfirmasi ke " + txAdmin.label + ".");
+        renderPembayaran();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      document.getElementById("tbShowQrisAltBtn").addEventListener("click", function () {
+        updateTransactionLocal(tx.invoice, { paymentStarted: true });
+        renderPembayaran();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      startPayTimer();
+      return;
+    }
 
     appRoot.innerHTML =
-      '<div style="max-width:920px;margin:0 auto 16px;">' +
+      '<div style="max-width:920px;margin:0 auto 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
         '<a href="#transaksi" class="tb-back-link"><i class="bi bi-arrow-left"></i> Lihat Riwayat Transaksi</a>' +
+        '<button type="button" id="tbReopenPayPromptBtn" class="tb-back-link" style="cursor:pointer;"><i class="bi bi-credit-card"></i> Lihat Ulang Instruksi Pembayaran</button>' +
       '</div>' +
       '<div class="tb-payment-grid">' +
         '<div class="tb-card">' +
@@ -1355,6 +1532,18 @@
           buildStaticQrisCard() +
         '</div>' +
       '</div>';
+
+    var reopenBtn = document.getElementById("tbReopenPayPromptBtn");
+    if (reopenBtn) {
+      reopenBtn.addEventListener("click", function () {
+        updateTransactionLocal(tx.invoice, { paymentStarted: false, status: tx.status === "Menunggu Pembayaran" ? "Menunggu Pembayaran" : tx.status });
+        if (tx.status !== "Menunggu Pembayaran") {
+          updateTransactionLocal(tx.invoice, { status: "Menunggu Pembayaran", statusClass: "is-warning" });
+        }
+        renderPembayaran();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
 
     var proofIn = document.getElementById("tbProofInput");
     proofIn.addEventListener("change", function () {
