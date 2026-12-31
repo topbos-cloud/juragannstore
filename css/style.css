@@ -1685,3 +1685,151 @@ input { font-family: inherit; }
     align-items: center;
   }
 }
+
+/* =========================================================
+   BONGKAR TARGET ID, CHIP ASSETS & PROOF UPLOAD
+   ========================================================= */
+.tb-bongkar-target-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(7, 9, 15, 0.85) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+}
+.tb-bongkar-target-box--rd {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(7, 9, 15, 0.86) 100%);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.tb-bongkar-target-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tb-bongkar-target-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6EE7B7;
+  margin-bottom: 2px;
+}
+.tb-bongkar-target-box--rd .tb-bongkar-target-label {
+  color: #FDE68A;
+}
+.tb-bongkar-target-id {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  line-height: 1.15;
+  word-break: break-all;
+}
+.tb-bongkar-target-name {
+  font-size: 13px;
+  color: #CBD5E1;
+  margin-top: 2px;
+}
+.tb-bongkar-target-name b {
+  color: #FFFFFF;
+}
+.tb-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+.tb-copy-btn:hover {
+  background: var(--tb-gold-grad);
+  color: #07090F;
+  border-color: transparent;
+}
+.tb-bongkar-chips--dense {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tb-chip-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 8px;
+  transition: all 0.16s ease;
+}
+.tb-chip-btn:hover {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(24, 33, 53, 0.72);
+}
+.tb-chip-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0D121E;
+}
+.tb-proof-box {
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(7, 9, 15, 0.6);
+  border: 1px dashed rgba(245, 158, 11, 0.42);
+  display: grid;
+  gap: 10px;
+}
+.tb-proof-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tb-proof-thumb-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+.tb-proof-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0D121E;
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .tb-bongkar-target-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .tb-copy-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .tb-bongkar-chips--dense {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tb-bongkar-target-id {
+    font-size: 20px;
+  }
+}
+
