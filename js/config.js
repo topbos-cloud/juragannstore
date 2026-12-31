@@ -10,15 +10,21 @@ window.JURAGAN_CONFIG = {
     merchantName: "STORE, DIGITAL & KREATIF",
     nmid: "ID1026601437159"
   },
-  // Kontak fallback umum
+  // Kontak utama (ikon WhatsApp kanan bawah & default) — sekaligus Admin Higgs Domino
   wa: {
-    number: "6282375570067",
-    display: "0823-7557-0067",
+    number: "6285123215626",
+    display: "0851-2321-5626",
     csText: "Halo Admin Juragan Store, saya ingin bertanya seputar Top Up / Transaksi.",
     bongkarText: "Halo Admin Juragan Store, saya ingin konfirmasi Bongkar Chip."
   },
-  // Kontak Admin terpisah untuk Royal Dream dan Higgs Domino.
-  // Ganti `number` (format 628xxxxxxxxxx) dan `display` sesuai masing-masing admin.
+  // Kontak Hubungi WhatsApp Resmi (seperti tampilan sebelumnya) — sekaligus Admin Royal Dream
+  waResmi: {
+    number: "6282375570067",
+    display: "0823-7557-0067",
+    csText: "Halo Admin Resmi Juragan Store, saya ingin bertanya seputar Top Up / Transaksi.",
+    bongkarText: "Halo Admin Resmi Juragan Store, saya ingin konfirmasi Bongkar Chip."
+  },
+  // Kontak Admin terpisah untuk Royal Dream dan Higgs Domino
   waAdmins: {
     "royal-dream": {
       label: "Admin Royal Dream",
@@ -31,53 +37,47 @@ window.JURAGAN_CONFIG = {
     "higgs-domino": {
       label: "Admin Higgs Domino",
       shortLabel: "Admin HD",
-      number: "6282375570067",
-      display: "0823-7557-0067",
+      number: "6285123215626",
+      display: "0851-2321-5626",
       csText: "Halo Admin Higgs Domino Juragan Store, saya ingin bertanya seputar Top Up / Bongkar Chip Higgs Domino.",
       bongkarText: "Halo Admin Higgs Domino Juragan Store, saya ingin konfirmasi Bongkar Chip Higgs Domino."
     }
   },
   banners: [
     {
-      id: "royal-dream",
+      id: "official",
       image: "assets/images/home/banner-royal.jpg",
-      eyebrow: "Royal Dream • Tanpa Biaya Admin",
-      title: "Top Up Royal Dream Mulai Rp 8.000",
-      desc: "100M sampai 1B tanpa biaya admin apa pun. Harga transparan, proses cepat 24 jam, konfirmasi langsung ke Admin Royal Dream.",
+      eyebrow: "Juragan Store Official",
+      title: "Top Up & Bongkar Chip Cepat 24 Jam",
+      desc: "Layanan resmi Juragan Store untuk Royal Dream & Higgs Domino dengan pembayaran QRIS resmi dan konfirmasi langsung ke Admin.",
       primaryHref: "#royal-dream",
-      primaryLabel: "Top Up Royal Dream",
+      primaryLabel: "Top Up Sekarang",
       primaryIcon: "bi-gem",
       secondaryHref: "#bongkar",
-      secondaryLabel: "Bongkar Rp 57k/1B",
+      secondaryLabel: "Bongkar Chip",
       secondaryIcon: "bi-lightning-charge-fill",
       theme: "gold"
     },
     {
-      id: "higgs-domino",
+      id: "bongkar-chip",
       image: "assets/images/home/banner-higgs.jpg",
-      eyebrow: "Higgs Domino Island • Tanpa Admin",
-      title: "Top Up Higgs Domino Mulai Rp 10.000",
-      desc: "List harga terbaru 100M sampai 1B super hemat tanpa biaya admin. Langsung diproses oleh Admin khusus Higgs Domino.",
-      primaryHref: "#higgs-domino",
-      primaryLabel: "Top Up Higgs Domino",
-      primaryIcon: "bi-suit-spade-fill",
-      secondaryHref: "#bongkar",
-      secondaryLabel: "Bongkar Rp 50k/1B",
-      secondaryIcon: "bi-lightning-charge-fill",
+      eyebrow: "Tanpa Biaya Admin",
+      title: "Bongkar Chip Langsung Cair Rp 0 Admin",
+      desc: "Rate tinggi Royal Dream Rp 57.000/1B & Higgs Domino Rp 50.000/1B. Cair ke DANA, OVO, GoPay, atau rekening bank.",
+      primaryHref: "#bongkar",
+      primaryLabel: "Bongkar Chip Sekarang",
+      primaryIcon: "bi-cash-coin",
+      secondaryHref: "",
+      secondaryLabel: "",
+      secondaryIcon: "",
       theme: "emerald"
     },
     {
-      id: "bongkar-chip",
+      id: "hubungi-admin",
       image: "",
-      eyebrow: "Rate Bongkar Terbaru • Rp 0 Admin",
-      title: "Bongkar Chip Langsung Cair Tanpa Potongan Admin",
-      desc: "Royal Dream Rp 57.000 / 1B dan Higgs Domino Rp 50.000 / 1B. Pencairan cepat ke DANA, OVO, GoPay, ShopeePay, dan rekening bank.",
-      primaryHref: "#bongkar",
-      primaryLabel: "Mulai Bongkar Chip",
-      primaryIcon: "bi-cash-coin",
-      secondaryHref: "#transaksi",
-      secondaryLabel: "Cek Transaksi",
-      secondaryIcon: "bi-receipt",
+      eyebrow: "Hubungi Admin Resmi • 24/7",
+      title: "Butuh Bantuan? Hubungi Admin Resmi Juragan Store",
+      desc: "Tim Customer Service kami siap membantu kendala transaksi, cek status pesanan, dan layanan VIP setiap hari.",
       theme: "sky"
     }
   ],

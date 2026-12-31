@@ -3,6 +3,7 @@
   var PACKAGES = window.JURAGAN_PACKAGES;
   var QRIS = CONFIG.qris;
   var WA_CONFIG = CONFIG.wa;
+  var WA_RESMI = CONFIG.waResmi || WA_CONFIG;
   var WA_ADMINS = CONFIG.waAdmins || {};
   var STORAGE_KEY = CONFIG.storageKey;
   var GAMES_META = CONFIG.gamesMeta;
@@ -47,20 +48,17 @@
     return "https://wa.me/" + admin.number + "?text=" + encodeURIComponent(text || admin.csText);
   }
 
-  function updateFloatingWa(route) {
+  function getWaResmiUrl(text) {
+    return "https://wa.me/" + WA_RESMI.number + "?text=" + encodeURIComponent(text || WA_RESMI.csText);
+  }
+
+  function updateFloatingWa() {
     var floatBtn = document.getElementById("tbWaFloatBtn");
     if (!floatBtn) return;
     var labelEl = floatBtn.querySelector(".tb-wa-float-label");
-    var admin = getAdminConfig(route);
-    if (route === "royal-dream" || route === "higgs-domino") {
-      floatBtn.href = getWaUrl(admin.csText, route);
-      floatBtn.setAttribute("aria-label", "Chat " + admin.label);
-      if (labelEl) labelEl.textContent = admin.label;
-    } else {
-      floatBtn.href = getWaUrl(WA_CONFIG.csText);
-      floatBtn.setAttribute("aria-label", "Chat WhatsApp Juragan Store");
-      if (labelEl) labelEl.textContent = "Chat WhatsApp";
-    }
+    floatBtn.href = "https://wa.me/" + WA_CONFIG.number + "?text=" + encodeURIComponent(WA_CONFIG.csText);
+    floatBtn.setAttribute("aria-label", "Chat WhatsApp Juragan Store (" + WA_CONFIG.display + ")");
+    if (labelEl) labelEl.textContent = "Chat WhatsApp";
   }
 
   function escapeHtml(str) {
@@ -226,6 +224,9 @@
     var hdAdmin = getAdminConfig("higgs-domino");
     var banners = Array.isArray(CONFIG.banners) ? CONFIG.banners : [];
 
+    var waResmiCsUrl = getWaResmiUrl(WA_RESMI.csText);
+    var waResmiBkrUrl = getWaResmiUrl(WA_RESMI.bongkarText);
+
     var slidesHtml = banners.map(function (b, i) {
       var hasImg = Boolean(b.image);
       var themeClass = "tb-banner-slide--" + (b.theme || "gold");
@@ -233,34 +234,68 @@
         ? '<img src="' + escapeHtml(b.image) + '" alt="' + escapeHtml(b.title) + '" class="tb-banner-bg" loading="' + (i === 0 ? "eager" : "lazy") + '" draggable="false">' +
           '<div class="tb-banner-overlay"></div>'
         : "";
-      var sideVisual = !hasImg
-        ? '<div class="tb-banner-visual">' +
-            '<span class="tb-status-dot">Tanpa Biaya Admin</span>' +
-            '<div style="font-family:Space Grotesk,sans-serif;font-size:21px;font-weight:700;color:#FFFFFF;">RD: ' + formatIdr(rd.ratePerB) + ' / 1B</div>' +
-            '<div style="font-family:Space Grotesk,sans-serif;font-size:21px;font-weight:700;color:#6EE7B7;">HD: ' + formatIdr(hd.ratePerB) + ' / 1B</div>' +
-            '<div style="font-size:12px;color:#94A3B8;">Cair ke DANA, OVO, GoPay &amp; Bank</div>' +
-          '</div>'
-        : '<div class="tb-banner-visual tb-banner-visual--compact">' +
-            '<span class="tb-status-dot">Online 24 Jam</span>' +
-            '<div style="font-family:Space Grotesk,sans-serif;font-size:18px;font-weight:700;color:#FDE68A;">Rp 0 Biaya Admin</div>' +
-            '<div style="font-size:12px;color:#E2E8F0;">Harga jujur &bull; Transaksi aman</div>' +
-          '</div>';
 
+      if (b.id === "official") {
+        return (
+          '<div class="tb-banner-slide ' + themeClass + (hasImg ? " has-bg" : "") + '">' +
+            bgLayer +
+            '<div class="tb-banner-content">' +
+              '<span class="tb-banner-eyebrow"><i class="bi bi-stars"></i> ' + escapeHtml(b.eyebrow) + '</span>' +
+              '<h1 class="tb-banner-title">' + escapeHtml(b.title) + '</h1>' +
+              '<p class="tb-banner-desc">' + escapeHtml(b.desc) + '</p>' +
+              '<div class="tb-hero-actions" style="margin-bottom:0;">' +
+                '<a href="' + escapeHtml(b.primaryHref) + '" class="tb-btn tb-btn-primary" draggable="false"><i class="bi ' + escapeHtml(b.primaryIcon || "bi-gem") + '"></i> ' + escapeHtml(b.primaryLabel) + '</a>' +
+                '<a href="' + escapeHtml(b.secondaryHref) + '" class="tb-btn tb-btn-secondary" draggable="false"><i class="bi ' + escapeHtml(b.secondaryIcon || "bi-lightning-charge-fill") + '" style="color:#FDE68A;"></i> ' + escapeHtml(b.secondaryLabel) + '</a>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tb-banner-visual tb-banner-visual--compact">' +
+              '<span class="tb-status-dot">Layanan Online 24/7</span>' +
+              '<div style="font-family:Space Grotesk,sans-serif;font-size:24px;font-weight:700;color:#FDE68A;">QRIS &amp; E-Wallet</div>' +
+              '<div style="font-size:12px;color:#E2E8F0;">Notifikasi Pesanan Real-Time ke Admin</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (b.id === "bongkar-chip") {
+        return (
+          '<div class="tb-banner-slide ' + themeClass + (hasImg ? " has-bg" : "") + '">' +
+            bgLayer +
+            '<div class="tb-banner-content">' +
+              '<span class="tb-banner-eyebrow" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.4);color:#6EE7B7;"><i class="bi bi-lightning-charge-fill"></i> ' + escapeHtml(b.eyebrow) + '</span>' +
+              '<h2 class="tb-banner-title">' + escapeHtml(b.title) + '</h2>' +
+              '<p class="tb-banner-desc">' + escapeHtml(b.desc) + '</p>' +
+              '<div class="tb-hero-actions" style="margin-bottom:0;">' +
+                '<a href="' + escapeHtml(b.primaryHref) + '" class="tb-btn tb-btn-emerald" draggable="false"><i class="bi ' + escapeHtml(b.primaryIcon || "bi-cash-coin") + '"></i> ' + escapeHtml(b.primaryLabel) + '</a>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tb-banner-visual tb-banner-visual--compact">' +
+              '<div style="font-size:12px;color:#A7F3D0;font-weight:700;">RATE BONGKAR HARI INI</div>' +
+              '<div style="font-family:Space Grotesk,sans-serif;font-size:21px;font-weight:700;color:#FFFFFF;">RD: ' + formatIdr(rd.ratePerB) + ' / 1B</div>' +
+              '<div style="font-family:Space Grotesk,sans-serif;font-size:21px;font-weight:700;color:#6EE7B7;">HD: ' + formatIdr(hd.ratePerB) + ' / 1B</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // Slide 3: Banner baru khusus Hubungi Admin Resmi (RD & HD)
       return (
-        '<div class="tb-banner-slide ' + themeClass + (hasImg ? " has-bg" : "") + '">' +
-          bgLayer +
+        '<div class="tb-banner-slide ' + themeClass + '">' +
           '<div class="tb-banner-content">' +
-            '<span class="tb-banner-eyebrow"><i class="bi bi-stars"></i> ' + escapeHtml(b.eyebrow) + '</span>' +
-            (i === 0
-              ? '<h1 class="tb-banner-title">' + escapeHtml(b.title) + '</h1>'
-              : '<h2 class="tb-banner-title">' + escapeHtml(b.title) + '</h2>') +
+            '<span class="tb-banner-eyebrow" style="background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.4);color:#7DD3FC;"><i class="bi bi-whatsapp"></i> ' + escapeHtml(b.eyebrow) + '</span>' +
+            '<h2 class="tb-banner-title">' + escapeHtml(b.title) + '</h2>' +
             '<p class="tb-banner-desc">' + escapeHtml(b.desc) + '</p>' +
             '<div class="tb-hero-actions" style="margin-bottom:0;">' +
-              '<a href="' + escapeHtml(b.primaryHref) + '" class="tb-btn tb-btn-primary" draggable="false"><i class="bi ' + escapeHtml(b.primaryIcon || "bi-gem") + '"></i> ' + escapeHtml(b.primaryLabel) + '</a>' +
-              (b.secondaryHref ? '<a href="' + escapeHtml(b.secondaryHref) + '" class="tb-btn tb-btn-secondary" draggable="false"><i class="bi ' + escapeHtml(b.secondaryIcon || "bi-lightning-charge-fill") + '"></i> ' + escapeHtml(b.secondaryLabel) + '</a>' : "") +
+              '<a href="' + getWaUrl(rdAdmin.csText, "royal-dream") + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-primary" draggable="false"><i class="bi bi-whatsapp"></i> Admin Royal Dream</a>' +
+              '<a href="' + getWaUrl(hdAdmin.csText, "higgs-domino") + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-emerald" draggable="false"><i class="bi bi-whatsapp"></i> Admin Higgs Domino</a>' +
             '</div>' +
           '</div>' +
-          sideVisual +
+          '<div class="tb-banner-visual">' +
+            '<i class="bi bi-whatsapp" style="font-size:36px;color:#25D366;"></i>' +
+            '<div style="font-size:11px;color:#FDE68A;font-weight:700;">RD / Resmi: ' + escapeHtml(rdAdmin.display) + '</div>' +
+            '<div style="font-size:11px;color:#6EE7B7;font-weight:700;">HD / Utama: ' + escapeHtml(hdAdmin.display) + '</div>' +
+            '<div style="font-size:11px;color:#94A3B8;">Respon Cepat &bull; Resmi Juragan Store</div>' +
+          '</div>' +
         '</div>'
       );
     }).join("");
@@ -327,24 +362,24 @@
         '<div class="tb-step-card"><div class="tb-step-num">3</div><h4>Bayar &amp; Konfirmasi Admin</h4><p>Scan QRIS resmi lalu konfirmasi ke Admin game terkait (Royal Dream atau Higgs Domino).</p></div>' +
       '</div>' +
 
-      '<section class="tb-wa-section" aria-label="Kontak WhatsApp Admin Juragan Store">' +
+      '<section class="tb-wa-section" aria-label="Kontak WhatsApp Juragan Store">' +
         '<div class="tb-section-head" style="margin-bottom:0;">' +
-          '<div><h2 class="tb-section-title">Hubungi Admin Resmi (Terpisah per Game)</h2><p class="tb-section-sub">Pastikan Anda menghubungi admin sesuai game agar proses lebih cepat</p></div>' +
+          '<div><h2 class="tb-section-title">Hubungi WhatsApp Resmi Juragan Store</h2><p class="tb-section-sub">Layanan bantuan &amp; konfirmasi cepat 24 jam</p></div>' +
         '</div>' +
         '<div class="tb-wa-grid">' +
-          '<a href="' + getWaUrl(rdAdmin.csText, "royal-dream") + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card tb-wa-card--gold">' +
+          '<a href="' + waResmiCsUrl + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card">' +
             '<div class="tb-wa-card-left">' +
-              '<img src="' + escapeHtml(rd.icon) + '" alt="Royal Dream" class="tb-wa-game-icon">' +
-              '<div><div class="tb-wa-title">' + escapeHtml(rdAdmin.label) + '</div><div class="tb-wa-sub">WhatsApp: ' + escapeHtml(rdAdmin.display) + '</div></div>' +
+              '<div class="tb-wa-icon-box"><i class="bi bi-whatsapp"></i></div>' +
+              '<div><div class="tb-wa-title">CS Top Up &amp; Bantuan</div><div class="tb-wa-sub">WhatsApp: ' + escapeHtml(WA_RESMI.display) + '</div></div>' +
             '</div>' +
-            '<span class="tb-wa-pill"><i class="bi bi-whatsapp"></i> Chat RD</span>' +
+            '<span class="tb-wa-pill">Chat WA &rarr;</span>' +
           '</a>' +
-          '<a href="' + getWaUrl(hdAdmin.csText, "higgs-domino") + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card tb-wa-card--emerald">' +
+          '<a href="' + waResmiBkrUrl + '" target="_blank" rel="noopener noreferrer" class="tb-wa-card">' +
             '<div class="tb-wa-card-left">' +
-              '<img src="' + escapeHtml(hd.icon) + '" alt="Higgs Domino" class="tb-wa-game-icon">' +
-              '<div><div class="tb-wa-title">' + escapeHtml(hdAdmin.label) + '</div><div class="tb-wa-sub">WhatsApp: ' + escapeHtml(hdAdmin.display) + '</div></div>' +
+              '<div class="tb-wa-icon-box"><i class="bi bi-whatsapp"></i></div>' +
+              '<div><div class="tb-wa-title">Admin Bongkar &amp; VIP</div><div class="tb-wa-sub">Konfirmasi &amp; Pencairan Cepat</div></div>' +
             '</div>' +
-            '<span class="tb-wa-pill"><i class="bi bi-whatsapp"></i> Chat HD</span>' +
+            '<span class="tb-wa-pill">Chat WA &rarr;</span>' +
           '</a>' +
         '</div>' +
       '</section>';
