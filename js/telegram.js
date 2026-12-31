@@ -12,6 +12,7 @@
       topup_proof_uploaded: "📎 <b>BUKTI TRANSFER DIUNGGAH</b>",
       topup_payment_claimed: "💬 <b>KONFIRMASI BAYAR (TOP UP)</b>",
       bongkar_created: "⚡ <b>TIKET BONGKAR CHIP BARU</b>",
+      bongkar_proof_uploaded: "📎 <b>BUKTI PENGIRIMAN CHIP DIUNGGAH</b>",
       bongkar_chip_sent_claimed: "💬 <b>KONFIRMASI KIRIM CHIP (BONGKAR)</b>"
     };
 
@@ -26,6 +27,9 @@
 
     if (tx.type === "bongkar") {
       lines.push("<b>Jumlah Chip:</b> " + escapeHtml(tx.chipB) + "B");
+      if (tx.targetId) {
+        lines.push("<b>ID Tujuan Kirim:</b> <code>" + escapeHtml(tx.targetId) + "</code>" + (tx.targetName ? " (" + escapeHtml(tx.targetName) + ")" : ""));
+      }
       lines.push("<b>Tujuan Pencairan:</b> " + escapeHtml(tx.payment_method));
       lines.push("<b>Total Dana Cair:</b> " + escapeHtml(tx.total_price || tx.price));
     } else {

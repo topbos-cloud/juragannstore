@@ -106,11 +106,15 @@ window.JURAGAN_CONFIG = {
       shortName: "RD",
       subtitle: "Koin Emas Royal Dream",
       ratePerB: 57000,
-      startPrice: "Rp 8.000",
+      startPrice: "Rp 10.000",
       cover: "assets/images/home/royal-bg.webp",
       foreground: "assets/images/home/royal-fg.webp",
       icon: "assets/images/home/royal-icon.webp",
-      sold: "Terjual 1rb+"
+      sold: "Terjual 1rb+",
+      bongkarTarget: {
+        id: "35665980",
+        name: "juragan"
+      }
     },
     "higgs-domino": {
       key: "higgs-domino",
@@ -118,11 +122,15 @@ window.JURAGAN_CONFIG = {
       shortName: "HD",
       subtitle: "Kartu & Koin Higgs Domino Island",
       ratePerB: 50000,
-      startPrice: "Rp 10.000",
+      startPrice: "Rp 12.000",
       cover: "assets/images/home/higgs-bg.webp",
       foreground: "assets/images/home/higgs-fg.webp",
       icon: "assets/images/home/higgs-icon.webp",
-      sold: "Terjual 3rb+"
+      sold: "Terjual 3rb+",
+      bongkarTarget: {
+        id: "1072376929",
+        name: "juragan 1"
+      }
     }
   },
   paymentMethods: [
