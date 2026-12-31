@@ -1365,7 +1365,7 @@ input { font-family: inherit; }
 
 @media (max-width: 960px) {
   .tb-banner-slide { grid-template-columns: 1fr; padding: 26px 22px 44px; }
-  .tb-banner-nav { display: none; }
+  .tb-banner-nav { display: inline-flex; width: 32px; height: 32px; }
 }
 @media (max-width: 720px) {
   .tb-wa-grid { grid-template-columns: 1fr; }
@@ -1373,3 +1373,315 @@ input { font-family: inherit; }
   .tb-wa-float-label { display: none; }
 }
 
+/* =========================================================
+   ENHANCED BANNER, RICH GAME CARDS & REAL PACKAGE ASSETS
+   ========================================================= */
+.tb-banner-carousel {
+  cursor: grab;
+  margin-bottom: 10px;
+}
+.tb-banner-carousel.is-dragging {
+  cursor: grabbing;
+}
+.tb-banner-track {
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tb-banner-track.is-dragging {
+  transition: none !important;
+}
+.tb-banner-slide {
+  position: relative;
+  overflow: hidden;
+  min-height: 270px;
+  padding: 34px 72px 48px;
+  gap: 28px;
+  width: 100%;
+  flex: 0 0 100%;
+  clip-path: inset(0);
+}
+.tb-banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
+  filter: saturate(1.08);
+  transform: scale(1);
+}
+.tb-banner-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(95deg, rgba(7, 9, 15, 0.94) 0%, rgba(7, 9, 15, 0.78) 48%, rgba(7, 9, 15, 0.42) 100%);
+  pointer-events: none;
+}
+.tb-banner-content,
+.tb-banner-visual {
+  position: relative;
+  z-index: 2;
+}
+.tb-banner-visual--compact {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(7, 9, 15, 0.62);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.tb-banner-nav {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.tb-banner-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tb-muted);
+  margin: 0 0 24px;
+  opacity: 0.85;
+}
+
+.tb-zero-admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  color: #6EE7B7;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Layered Home Game Cards (inspired by portalgame.website) */
+.tb-game-card-rich {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 224px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0B1120;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.tb-game-card-rich:hover {
+  transform: translateY(-4px);
+  border-color: var(--tb-border-gold);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.58);
+}
+.tb-game-card-rich--higgs-domino:hover {
+  border-color: rgba(16, 185, 129, 0.52);
+}
+.tb-game-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.4s ease;
+  pointer-events: none;
+}
+.tb-game-card-rich:hover .tb-game-card-bg {
+  transform: scale(1.06);
+}
+.tb-game-card-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(7, 9, 15, 0.94) 0%, rgba(7, 9, 15, 0.68) 54%, rgba(7, 9, 15, 0.18) 100%),
+    linear-gradient(0deg, rgba(7, 9, 15, 0.9) 0%, transparent 65%);
+  pointer-events: none;
+}
+.tb-game-card-fg {
+  position: absolute;
+  right: -8px;
+  bottom: 0;
+  height: 105%;
+  width: auto;
+  max-width: 58%;
+  object-fit: contain;
+  object-position: bottom right;
+  pointer-events: none;
+  filter: drop-shadow(-8px 8px 20px rgba(0, 0, 0, 0.55));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+.tb-game-card-rich:hover .tb-game-card-fg {
+  transform: translateY(-6px) scale(1.04);
+}
+.tb-game-card-body {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 68%;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tb-game-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.tb-game-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: #0D121E;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+.tb-game-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.tb-game-admin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #E2E8F0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* Top Up Hero Card with Game Background */
+.tb-game-hero-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+.tb-game-hero-card--higgs-domino {
+  border-color: rgba(16, 185, 129, 0.32);
+}
+.tb-game-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.tb-game-hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, rgba(7, 9, 15, 0.92) 0%, rgba(7, 9, 15, 0.72) 60%, rgba(7, 9, 15, 0.48) 100%);
+  pointer-events: none;
+}
+.tb-game-hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.tb-game-hero-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tb-game-icon-img {
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: #0D121E;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Real Package Cards */
+.tb-pkg-card {
+  padding: 12px;
+}
+.tb-pkg-img {
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.9);
+}
+.tb-pkg-noadmin {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6EE7B7;
+  margin-top: 2px;
+}
+.tb-pkg-tag {
+  position: absolute;
+  top: -7px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--tb-gold-grad);
+  color: #07090F;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Separate WA Admin Cards */
+.tb-wa-game-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0D121E;
+  flex: 0 0 44px;
+}
+.tb-wa-card--gold:hover {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+@media (max-width: 720px) {
+  .tb-banner-slide {
+    min-height: 240px;
+    padding: 24px 18px 46px;
+  }
+  .tb-banner-nav {
+    display: none;
+  }
+  .tb-banner-overlay {
+    background: linear-gradient(180deg, rgba(7, 9, 15, 0.88) 0%, rgba(7, 9, 15, 0.82) 100%);
+  }
+  .tb-game-card-rich {
+    min-height: 204px;
+  }
+  .tb-game-card-body {
+    max-width: 78%;
+    padding: 18px;
+  }
+  .tb-game-card-fg {
+    max-width: 46%;
+    opacity: 0.92;
+  }
+  .tb-game-hero-inner {
+    flex-direction: row;
+    align-items: center;
+  }
+}
