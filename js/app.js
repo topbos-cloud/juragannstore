@@ -696,6 +696,24 @@
       '</div>';
     }
 
+    function getAccountDisplay(chk) {
+      if (!chk) {
+        return { nickname: "-", levelVip: "-", accountStatus: "-" };
+      }
+      var isChecked = chk.status === "valid" || chk.status === "invalid" || chk.status === "info" || chk.status === "error";
+      var nickText = chk.nickname ? chk.nickname : (isChecked ? "Tidak tersedia" : "-");
+      var parts = [];
+      if (chk.level !== null && chk.level !== undefined && chk.level !== "") parts.push("Lv. " + chk.level);
+      if (chk.vip !== null && chk.vip !== undefined && chk.vip !== "") parts.push("VIP " + chk.vip);
+      var levelVipText = parts.length ? parts.join(" • ") : (isChecked ? "Tidak tersedia" : "-");
+      var statusText = chk.accountStatus || (chk.status === "valid" ? "Terverifikasi" : (chk.status === "invalid" ? "Tidak Valid" : (chk.status === "loading" ? "Mengecek..." : (isChecked ? "Belum dicek" : "-"))));
+      return {
+        nickname: nickText,
+        levelVip: levelVipText,
+        accountStatus: statusText
+      };
+    }
+
     function getDisplayPaymentMethod() {
       if (state.paymentMethod === "BANK") {
         var bk = PAYMENT_BANKS.find(function (b) { return b.id === state.selectedBank; });
@@ -830,6 +848,9 @@
               '<div class="tb-summary-list">' +
                 '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(game.name) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>ID Pengguna</span><strong id="tbSumPid">' + (escapeHtml(state.playerId) || "-") + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Nama / Nickname</span><strong id="tbSumNick">' + escapeHtml(getAccountDisplay(state.playerCheck).nickname) + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Level &amp; Status VIP</span><strong id="tbSumLevelVip">' + escapeHtml(getAccountDisplay(state.playerCheck).levelVip) + '</strong></div>' +
+                '<div class="tb-summary-row"><span>Status Akun</span><strong id="tbSumAccStatus">' + escapeHtml(getAccountDisplay(state.playerCheck).accountStatus) + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Paket</span><strong id="tbSumPkg">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.label) : "-") + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Harga Paket</span><strong id="tbSumPrice">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.price) : "-") + '</strong></div>' +
                 '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;" id="tbSumFee">Rp 0 (Gratis)</strong></div>' +
@@ -871,6 +892,13 @@
       function updateCheckStatusDom() {
         var el = document.getElementById("tbPlayerCheckStatus");
         if (el) el.innerHTML = renderPlayerCheckHtml();
+        var info = getAccountDisplay(state.playerCheck);
+        var sumNick = document.getElementById("tbSumNick");
+        var sumLvl = document.getElementById("tbSumLevelVip");
+        var sumAcc = document.getElementById("tbSumAccStatus");
+        if (sumNick) sumNick.textContent = info.nickname;
+        if (sumLvl) sumLvl.textContent = info.levelVip;
+        if (sumAcc) sumAcc.textContent = info.accountStatus;
       }
 
       pidEl.addEventListener("input", function () {
@@ -886,13 +914,13 @@
           var uid = pidEl.value.trim();
           state.playerId = uid;
           if (!/^[0-9]{1,20}$/.test(uid)) {
-            state.playerCheck = { status: "invalid", message: "ID harus berupa angka (minimal 1 digit).", nickname: "" };
+            state.playerCheck = { status: "invalid", message: "ID harus berupa angka (minimal 1 digit).", nickname: "", level: null, vip: null, accountStatus: "Tidak Valid" };
             updateCheckStatusDom();
             return;
           }
 
           var requestedUid = uid;
-          state.playerCheck = { status: "loading", message: "Mengecek ID " + uid + "...", nickname: "" };
+          state.playerCheck = { status: "loading", message: "Mengecek ID " + uid + "...", nickname: "", level: null, vip: null, accountStatus: "Mengecek..." };
           updateCheckStatusDom();
           checkIdBtn.disabled = true;
 
@@ -910,26 +938,39 @@
                 state.playerCheck = {
                   status: "info",
                   message: "Cek ID otomatis belum aktif untuk " + game.name + " — pastikan ID sudah benar sebelum bayar.",
-                  nickname: ""
+                  nickname: "",
+                  level: null,
+                  vip: null,
+                  accountStatus: "Belum terverifikasi"
                 };
               } else if (result.ok && d.ok && d.valid === true) {
-                var nickText = d.nickname ? " (" + d.nickname + ")" : "";
+                var nick = d.nickname || "";
+                var nickMsg = nick ? " — Nickname: " + nick : " (nickname tidak dikirim server)";
                 state.playerCheck = {
                   status: "valid",
-                  message: "ID terverifikasi" + nickText,
-                  nickname: d.nickname || ""
+                  message: "ID terverifikasi" + nickMsg,
+                  nickname: nick,
+                  level: d.level !== undefined ? d.level : null,
+                  vip: d.vip !== undefined ? d.vip : null,
+                  accountStatus: d.accountStatus || (d.banned === true ? "Diblokir / Banned" : (d.banned === false ? "Aktif" : "Terverifikasi"))
                 };
               } else if (result.ok && d.ok && d.valid === false) {
                 state.playerCheck = {
                   status: "invalid",
                   message: d.message || "ID tidak ditemukan atau tidak valid.",
-                  nickname: ""
+                  nickname: "",
+                  level: null,
+                  vip: null,
+                  accountStatus: "Tidak Valid"
                 };
               } else {
                 state.playerCheck = {
                   status: "error",
                   message: d.error || "Gagal mengecek ID saat ini. Anda tetap bisa lanjut transaksi.",
-                  nickname: ""
+                  nickname: "",
+                  level: null,
+                  vip: null,
+                  accountStatus: "Belum terverifikasi"
                 };
               }
               updateCheckStatusDom();
@@ -939,7 +980,10 @@
               state.playerCheck = {
                 status: "error",
                 message: "Tidak dapat menghubungi server cek ID. Pastikan ID sudah benar.",
-                nickname: ""
+                nickname: "",
+                level: null,
+                vip: null,
+                accountStatus: "Belum terverifikasi"
               };
               updateCheckStatusDom();
             })
@@ -1035,7 +1079,9 @@
           playerId: state.playerId,
           phone: state.phone,
           pkg: state.selectedPkg,
-          paymentMethod: getDisplayPaymentMethod()
+          paymentMethod: getDisplayPaymentMethod(),
+          playerCheck: state.playerCheck,
+          accountInfo: getAccountDisplay(state.playerCheck)
         });
       });
     }
@@ -1055,10 +1101,15 @@
       ? '<i class="bi bi-qr-code-scan"></i> Buat Pesanan &amp; Tampilkan QR'
       : '<i class="bi bi-credit-card-2-front"></i> Lanjut Bayar via ' + escapeHtml(data.paymentMethod);
 
+    var acc = data.accountInfo || { nickname: "-", levelVip: "-", accountStatus: "-" };
+
     body.innerHTML =
       '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(data.game.name) + '</strong></div>' +
       '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(data.admin.label) + '</strong></div>' +
       '<div class="tb-summary-row"><span>ID Pengguna</span><strong>' + escapeHtml(data.playerId) + '</strong></div>' +
+      '<div class="tb-summary-row"><span>Nama / Nickname</span><strong>' + escapeHtml(acc.nickname) + '</strong></div>' +
+      '<div class="tb-summary-row"><span>Level &amp; Status VIP</span><strong>' + escapeHtml(acc.levelVip) + '</strong></div>' +
+      '<div class="tb-summary-row"><span>Status Akun</span><strong>' + escapeHtml(acc.accountStatus) + '</strong></div>' +
       '<div class="tb-summary-row"><span>WhatsApp</span><strong>' + escapeHtml(data.phone) + '</strong></div>' +
       '<div class="tb-summary-row"><span>Nominal</span><strong>' + escapeHtml(data.pkg.label) + '</strong></div>' +
       '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
@@ -1080,12 +1131,16 @@
     submitBtn.onclick = function () {
       var inv = "INV-JS-" + Date.now().toString().slice(-6);
       var nowStr = new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+      var chk = data.playerCheck || {};
       var tx = saveTransaction({
         type: "topup",
         invoice: inv,
         game: data.game.name,
         sourceRoute: data.game.key,
         player_id: data.playerId,
+        nickname: chk.nickname || "",
+        accountLevelVip: acc.levelVip || "-",
+        accountStatus: acc.accountStatus || "-",
         phone: data.phone,
         package_name: data.pkg.label,
         price: data.pkg.price,
@@ -1660,6 +1715,7 @@
             '<div class="tb-summary-row"><span>Game</span><strong>' + escapeHtml(tx.game) + '</strong></div>' +
             '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(txAdmin.label) + ' (' + escapeHtml(txAdmin.display) + ')</strong></div>' +
             '<div class="tb-summary-row"><span>ID Pengguna</span><strong>' + escapeHtml(tx.player_id) + '</strong></div>' +
+            '<div class="tb-summary-row"><span>Nama / Nickname</span><strong>' + escapeHtml(tx.nickname || "-") + '</strong></div>' +
             '<div class="tb-summary-row"><span>Paket</span><strong>' + escapeHtml(tx.package_name) + '</strong></div>' +
             '<div class="tb-summary-row"><span>Biaya Admin</span><strong style="color:#6EE7B7;">Rp 0 (Gratis)</strong></div>' +
             '<div class="tb-summary-row"><span>Metode</span><strong>' + escapeHtml(tx.payment_method) + '</strong></div>' +
