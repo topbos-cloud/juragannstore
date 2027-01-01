@@ -55,9 +55,11 @@
     var cfg = (window.JURAGAN_CONFIG && window.JURAGAN_CONFIG.telegram) || {};
     if (!cfg.enabled || !tx) return Promise.resolve(false);
 
+    var tsInput = document.querySelector('input[name="cf-turnstile-response"]');
     var payload = {
       event: eventType,
       transaction: tx,
+      turnstileToken: tsInput ? tsInput.value : "",
       formattedText: formatTelegramMessage(eventType, tx),
       sentAt: new Date().toISOString()
     };

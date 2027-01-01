@@ -108,6 +108,11 @@ window.JURAGAN_CONFIG = {
     botToken: "",
     chatId: ""
   },
+  turnstile: {
+    // Opsional: isi dengan Site Key dari Cloudflare Dashboard -> Turnstile.
+    // Biarkan kosong ("") jika belum mengaktifkan Turnstile.
+    siteKey: ""
+  },
   supabase: {
     // Isi dengan Project URL dan anon public key dari Dashboard Supabase -> Project Settings -> API
     url: "https://tuwklipuzpzeritqfeqd.supabase.co",

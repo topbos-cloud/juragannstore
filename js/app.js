@@ -837,6 +837,7 @@
                 '<div class="tb-summary-row"><span>Admin Tujuan</span><strong>' + escapeHtml(admin.label) + '</strong></div>' +
               '</div>' +
               '<div class="tb-summary-total"><span>Total Bayar</span><strong id="tbSumTotal">' + (state.selectedPkg ? escapeHtml(state.selectedPkg.total) : "-") + '</strong></div>' +
+              '<div id="tbTurnstileWrap" style="margin-bottom:10px;display:flex;justify-content:center;"></div>' +
               '<button type="button" id="tbCheckoutBtn" class="tb-btn tb-btn-primary" style="width:100%;margin-bottom:10px;"><i class="bi bi-shield-check"></i> Lanjutkan Pembayaran</button>' +
               '<a href="' + getWaUrl(admin.csText, gameKey) + '" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-secondary" style="width:100%;font-size:13px;"><i class="bi bi-whatsapp" style="color:#25D366;"></i> Tanya ' + escapeHtml(admin.label) + '</a>' +
             '</div>' +
@@ -847,6 +848,21 @@
     }
 
     function bindTopUpEvents() {
+      var tsSiteKey = (CONFIG.turnstile && String(CONFIG.turnstile.siteKey || "").trim()) || "";
+      var tsWrap = document.getElementById("tbTurnstileWrap");
+      if (tsSiteKey && tsWrap) {
+        var renderTs = function (triesLeft) {
+          if (!document.body.contains(tsWrap) || tsWrap.dataset.rendered === "1") return;
+          if (window.turnstile && typeof window.turnstile.render === "function") {
+            tsWrap.dataset.rendered = "1";
+            window.turnstile.render(tsWrap, { sitekey: tsSiteKey, theme: "dark" });
+          } else if (triesLeft > 0) {
+            setTimeout(function () { renderTs(triesLeft - 1); }, 300);
+          }
+        };
+        renderTs(15);
+      }
+
       var pidEl = document.getElementById("tbPlayerId");
       var checkIdBtn = document.getElementById("tbCheckIdBtn");
       var phoneEl = document.getElementById("tbPhone");
