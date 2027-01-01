@@ -12,8 +12,8 @@ window.JURAGAN_CONFIG = {
   },
   // Kontak utama (ikon WhatsApp kanan bawah & default) — sekaligus Admin Higgs Domino
   wa: {
-    number: "6285123215626",
-    display: "0851-2321-5626",
+    number: "6288241080036",
+    display: "0882-4108-0036",
     csText: "Halo Admin Juragan Store, saya ingin bertanya seputar Top Up / Transaksi.",
     bongkarText: "Halo Admin Juragan Store, saya ingin konfirmasi Bongkar Chip."
   },
@@ -37,8 +37,8 @@ window.JURAGAN_CONFIG = {
     "higgs-domino": {
       label: "Admin Higgs Domino",
       shortLabel: "Admin HD",
-      number: "6285123215626",
-      display: "0851-2321-5626",
+      number: "6288241080036",
+      display: "0882-4108-0036",
       csText: "Halo Admin Higgs Domino Juragan Store, saya ingin bertanya seputar Top Up / Bongkar Chip Higgs Domino.",
       bongkarText: "Halo Admin Higgs Domino Juragan Store, saya ingin konfirmasi Bongkar Chip Higgs Domino."
     }
@@ -152,8 +152,8 @@ window.JURAGAN_CONFIG = {
     DANA: {
       label: "DANA",
       type: "ewallet",
-      number: "0851-2321-5626",
-      holder: "JURAGAN STORE",
+      number: "0857-8307-5805",
+      holder: "Muhammad Rizky",
       color: "#118EEA",
       note: "Buka aplikasi DANA → Kirim → Masukkan nomor di atas & transfer sesuai nominal."
     },
@@ -168,8 +168,8 @@ window.JURAGAN_CONFIG = {
     GoPay: {
       label: "GoPay",
       type: "ewallet",
-      number: "0851-2321-5626",
-      holder: "JURAGAN STORE",
+      number: "0857-8307-5805",
+      holder: "Muhammad Rizky",
       color: "#00AED6",
       note: "Buka aplikasi Gojek/GoPay → Bayar/Kirim → Masukkan nomor & nominal pas."
     },
@@ -200,8 +200,8 @@ window.JURAGAN_CONFIG = {
     Mandiri: {
       label: "Bank Mandiri",
       type: "bank",
-      number: "ISI-NO-REK-MANDIRI",
-      holder: "JURAGAN STORE",
+      number: "1100023746396",
+      holder: "Muhammad Rizky",
       color: "#003D79",
       note: "Buka Livin' by Mandiri / ATM → Transfer ke Rekening Mandiri di atas sesuai nominal."
     },
