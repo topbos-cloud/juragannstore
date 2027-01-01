@@ -1,5 +1,10 @@
 const DEFAULT_SUPABASE_URL = "https://tuwklipuzpzeritqfeqd.supabase.co";
 
+function isHiggsGameName(game) {
+  const s = String(game || "").toLowerCase();
+  return s.includes("higgs") || s.includes("domino");
+}
+
 async function tgCall(botToken, method, payload) {
   return fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
     method: "POST",
@@ -14,12 +19,13 @@ export default async function handler(req, res) {
   }
 
   const botToken = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const allowedChatId = String(process.env.TELEGRAM_CHAT_ID || "").trim();
+  const mainChatId = String(process.env.TELEGRAM_CHAT_ID || "").trim();
+  const higgsChatId = String(process.env.TELEGRAM_CHAT_ID_HIGGS || "").trim();
   const webhookSecret = String(process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
   const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
   const supabaseUrl = String(process.env.JURAGAN_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
 
-  if (!botToken || !allowedChatId || !serviceRoleKey) {
+  if (!botToken || !mainChatId || !serviceRoleKey) {
     return res.status(500).json({ ok: false, error: "Environment variables belum lengkap." });
   }
 
@@ -36,9 +42,12 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true });
   }
 
-  // Pastikan hanya chat/admin resmi yang boleh mengubah status
+  // Pastikan hanya admin utama atau admin Higgs Domino yang boleh mengubah status
   const chatId = String(cb.message?.chat?.id || "");
-  if (chatId !== allowedChatId) {
+  const isMainAdmin = chatId === mainChatId;
+  const isHiggsAdmin = Boolean(higgsChatId) && chatId === higgsChatId;
+
+  if (!isMainAdmin && !isHiggsAdmin) {
     await tgCall(botToken, "answerCallbackQuery", {
       callback_query_id: cb.id,
       text: "Tidak diizinkan.",
@@ -64,9 +73,9 @@ export default async function handler(req, res) {
   };
 
   try {
-    // Ambil tipe transaksi (topup / bongkar) untuk label Selesai yang tepat
+    // Ambil tipe & nama game transaksi untuk validasi izin dan label Selesai yang tepat
     const getRes = await fetch(
-      `${supabaseUrl}/rest/v1/transactions?select=invoice,type&invoice=eq.${encodeURIComponent(invoice)}`,
+      `${supabaseUrl}/rest/v1/transactions?select=invoice,type,game&invoice=eq.${encodeURIComponent(invoice)}`,
       { headers: sbHeaders }
     );
     const rows = await getRes.json();
@@ -74,6 +83,16 @@ export default async function handler(req, res) {
       await tgCall(botToken, "answerCallbackQuery", {
         callback_query_id: cb.id,
         text: `Invoice ${invoice} tidak ditemukan.`,
+        show_alert: true
+      });
+      return res.status(200).json({ ok: true });
+    }
+
+    // Batasi admin Higgs Domino agar hanya bisa mengubah pesanan Higgs Domino
+    if (isHiggsAdmin && !isMainAdmin && !isHiggsGameName(rows[0].game)) {
+      await tgCall(botToken, "answerCallbackQuery", {
+        callback_query_id: cb.id,
+        text: "Hanya diizinkan untuk transaksi Higgs Domino.",
         show_alert: true
       });
       return res.status(200).json({ ok: true });

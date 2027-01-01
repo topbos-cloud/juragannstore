@@ -36,6 +36,35 @@ function getJwtRef(token) {
   }
 }
 
+const ADMIN_FAIL_WINDOW_MS = 5 * 60 * 1000;
+const ADMIN_FAIL_MAX = 8;
+const adminFailBuckets = new Map();
+
+function getClientIp(req) {
+  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return fwd || req.socket?.remoteAddress || "unknown";
+}
+
+function isAdminBlocked(ip) {
+  const entry = adminFailBuckets.get(ip);
+  if (!entry) return false;
+  if (Date.now() > entry.resetAt) {
+    adminFailBuckets.delete(ip);
+    return false;
+  }
+  return entry.count >= ADMIN_FAIL_MAX;
+}
+
+function recordAdminFail(ip) {
+  const now = Date.now();
+  const entry = adminFailBuckets.get(ip);
+  if (!entry || now > entry.resetAt) {
+    adminFailBuckets.set(ip, { count: 1, resetAt: now + ADMIN_FAIL_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -48,6 +77,11 @@ export default async function handler(req, res) {
 
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
+  }
+
+  const clientIp = getClientIp(req);
+  if (isAdminBlocked(clientIp)) {
+    return res.status(429).json({ ok: false, error: "Terlalu banyak percobaan gagal. Coba lagi dalam 5 menit." });
   }
 
   const adminPassword = String(process.env.ADMIN_PASSWORD || "").trim();
@@ -78,8 +112,10 @@ export default async function handler(req, res) {
 
   const suppliedPassword = String(req.headers["x-admin-password"] || "").trim();
   if (!safeEqual(suppliedPassword, adminPassword)) {
+    recordAdminFail(clientIp);
     return res.status(401).json({ ok: false, error: "Password admin salah." });
   }
+  adminFailBuckets.delete(clientIp);
 
   const keyRef = getJwtRef(serviceRoleKey);
   if (keyRef && keyRef !== expectedRef) {
