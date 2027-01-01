@@ -111,7 +111,7 @@ window.JURAGAN_CONFIG = {
   turnstile: {
     // Opsional: isi dengan Site Key dari Cloudflare Dashboard -> Turnstile.
     // Biarkan kosong ("") jika belum mengaktifkan Turnstile.
-    siteKey: ""
+    siteKey: "0x4AAAAAAHNFx8sniQzR_Irz"
   },
   supabase: {
     // Isi dengan Project URL dan anon public key dari Dashboard Supabase -> Project Settings -> API
