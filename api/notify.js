@@ -36,16 +36,29 @@ export default async function handler(req, res) {
       parse_mode: "HTML"
     };
 
+    const keyboard = [];
+
+    if (tx.invoice) {
+      const inv = String(tx.invoice).trim();
+      keyboard.push([
+        { text: "⏳ Proses", callback_data: `st:proc:${inv}` },
+        { text: "✅ Selesai", callback_data: `st:done:${inv}` },
+        { text: "❌ Tolak", callback_data: `st:fail:${inv}` }
+      ]);
+    }
+
     if (tx.phone) {
       let waNum = String(tx.phone).replace(/\D/g, "");
       if (waNum.startsWith("0")) waNum = "62" + waNum.slice(1);
       if (waNum.length >= 8) {
-        tgPayload.reply_markup = {
-          inline_keyboard: [
-            [{ text: "💬 Hubungi Customer via WhatsApp", url: `https://wa.me/${waNum}` }]
-          ]
-        };
+        keyboard.push([
+          { text: "💬 Hubungi Customer via WhatsApp", url: `https://wa.me/${waNum}` }
+        ]);
       }
+    }
+
+    if (keyboard.length > 0) {
+      tgPayload.reply_markup = { inline_keyboard: keyboard };
     }
 
     const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
