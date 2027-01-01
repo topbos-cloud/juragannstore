@@ -76,8 +76,27 @@ async function checkHiggsDomino(userId) {
   const isValid = Number(payload.code) === 0 && (!inner || Number(inner.code) === 0);
 
   const nickname =
-    (innerData && (innerData.nickName || innerData.nickname || innerData.name)) ||
+    (innerData && (innerData.nickName || innerData.nickname || innerData.userName || innerData.name)) ||
+    (inner && (inner.nickName || inner.nickname)) ||
+    payload.nickName ||
+    payload.nickname ||
     null;
+
+  const level = innerData && typeof innerData.level === "number" ? innerData.level : null;
+  const vip =
+    innerData && (innerData.vip !== undefined && innerData.vip !== null && innerData.vip !== "")
+      ? innerData.vip
+      : (innerData && (innerData.vipLevel !== undefined && innerData.vipLevel !== null && innerData.vipLevel !== "")
+          ? innerData.vipLevel
+          : null);
+  const banned = innerData && typeof innerData.banned === "boolean" ? innerData.banned : null;
+  const accountStatus = banned === true
+    ? "Diblokir / Banned"
+    : banned === false
+      ? "Aktif"
+      : isValid
+        ? "Terverifikasi"
+        : "Tidak Valid";
 
   return {
     statusCode: 200,
@@ -88,15 +107,18 @@ async function checkHiggsDomino(userId) {
       userId,
       valid: isValid,
       nickname,
-      level: null,
-      banned: null,
+      level,
+      vip,
+      banned,
+      accountStatus,
       message: isValid
-        ? (nickname ? `ID terverifikasi: ${nickname}` : "ID terverifikasi")
+        ? (nickname ? `ID terverifikasi — Nickname: ${nickname}` : "ID terverifikasi")
         : (payload.message || "ID tidak ditemukan atau tidak valid."),
       unavailableFields: {
         nickname: nickname ? undefined : "Tidak selalu dikembalikan oleh endpoint getPkgInfo Topbos.",
-        level: "Tidak tersedia pada endpoint publik Topbos.",
-        banned: "Tidak tersedia pada endpoint publik Topbos."
+        level: level !== null ? undefined : "Tidak tersedia pada endpoint publik Topbos.",
+        vip: vip !== null ? undefined : "Tidak tersedia pada endpoint publik Topbos.",
+        banned: banned !== null ? undefined : "Tidak tersedia pada endpoint publik Topbos."
       }
     }
   };
@@ -177,6 +199,21 @@ async function checkRoyalDream(userId) {
   const isValid = typeof data.isValid === "boolean"
     ? data.isValid
     : Boolean(nickname || payload.status === 200);
+  const level = typeof data.level === "number" ? data.level : null;
+  const vip =
+    data.vip !== undefined && data.vip !== null && data.vip !== ""
+      ? data.vip
+      : (data.vipLevel !== undefined && data.vipLevel !== null && data.vipLevel !== ""
+          ? data.vipLevel
+          : null);
+  const banned = typeof data.banned === "boolean" ? data.banned : null;
+  const accountStatus = banned === true
+    ? "Diblokir / Banned"
+    : banned === false
+      ? "Aktif"
+      : isValid
+        ? "Terverifikasi"
+        : "Tidak Valid";
 
   return {
     statusCode: 200,
@@ -187,14 +224,17 @@ async function checkRoyalDream(userId) {
       userId,
       valid: isValid,
       nickname,
-      level: typeof data.level === "number" ? data.level : null,
-      banned: typeof data.banned === "boolean" ? data.banned : null,
+      level,
+      vip,
+      banned,
+      accountStatus,
       message: isValid
-        ? (nickname ? `ID terverifikasi: ${nickname}` : "ID terverifikasi")
+        ? (nickname ? `ID terverifikasi — Nickname: ${nickname}` : "ID terverifikasi")
         : (payload.message || "ID tidak ditemukan atau tidak valid."),
       unavailableFields: {
-        level: typeof data.level === "number" ? undefined : "Tidak tersedia pada respons publik Tokogame.",
-        banned: typeof data.banned === "boolean" ? undefined : "Tidak tersedia pada respons publik Tokogame."
+        level: level !== null ? undefined : "Tidak tersedia pada respons publik Tokogame.",
+        vip: vip !== null ? undefined : "Tidak tersedia pada respons publik Tokogame.",
+        banned: banned !== null ? undefined : "Tidak tersedia pada respons publik Tokogame."
       }
     }
   };
