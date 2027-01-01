@@ -10,6 +10,22 @@ window.JURAGAN_CONFIG = {
     merchantName: "STORE, DIGITAL & KREATIF",
     nmid: "ID1026601437159"
   },
+  // QRIS terpisah untuk Royal Dream dan Higgs Domino.
+  // Upload gambar QRIS masing-masing ke folder assets/images/ lalu ubah nama file & data di bawah.
+  qrisByGame: {
+    "royal-dream": {
+      image: "assets/images/qris-juragan-store.png", // ganti misalnya: assets/images/qris-royal-dream.png
+      downloadName: "QRIS-ROYAL-DREAM.png",
+      merchantName: "STORE, DIGITAL & KREATIF",
+      nmid: "ID1026601437159"
+    },
+    "higgs-domino": {
+      image: "assets/images/qris-juragan-store.png", // ganti misalnya: assets/images/qris-higgs-domino.png
+      downloadName: "QRIS-HIGGS-DOMINO.png",
+      merchantName: "STORE, DIGITAL & KREATIF",
+      nmid: "ID1026601437159"
+    }
+  },
   // Kontak utama (ikon WhatsApp kanan bawah & default) — sekaligus Admin Higgs Domino
   wa: {
     number: "6288241080036",
@@ -212,6 +228,143 @@ window.JURAGAN_CONFIG = {
       holder: "JURAGAN STORE",
       color: "#F15A22",
       note: "Buka BNI Mobile / wondr / ATM → Transfer ke Rekening BNI di atas sesuai nominal."
+    }
+  },
+  // Rekening / e-wallet terpisah untuk Royal Dream dan Higgs Domino.
+  // Ubah nomor & atas nama di masing-masing game sesuai kebutuhan.
+  // Jika ada metode yang tidak ditulis di sini, sistem otomatis memakai paymentAccounts di atas.
+  paymentAccountsByGame: {
+    "royal-dream": {
+      DANA: {
+        label: "DANA",
+        type: "ewallet",
+        number: "0857-8307-5805",
+        holder: "Muhammad Rizky",
+        color: "#118EEA",
+        note: "Buka aplikasi DANA → Kirim → Masukkan nomor di atas & transfer sesuai nominal."
+      },
+      OVO: {
+        label: "OVO",
+        type: "ewallet",
+        number: "0851-2321-5626",
+        holder: "JURAGAN STORE",
+        color: "#4C3494",
+        note: "Buka aplikasi OVO → Transfer → Ke Sesama OVO → Masukkan nomor & nominal pas."
+      },
+      GoPay: {
+        label: "GoPay",
+        type: "ewallet",
+        number: "0857-8307-5805",
+        holder: "Muhammad Rizky",
+        color: "#00AED6",
+        note: "Buka aplikasi Gojek/GoPay → Bayar/Kirim → Masukkan nomor & nominal pas."
+      },
+      ShopeePay: {
+        label: "ShopeePay",
+        type: "ewallet",
+        number: "0851-2321-5626",
+        holder: "JURAGAN STORE",
+        color: "#EE4D2D",
+        note: "Buka aplikasi Shopee → ShopeePay → Transfer ke Kontak/Nomor → Masukkan nominal pas."
+      },
+      BCA: {
+        label: "Bank BCA",
+        type: "bank",
+        number: "ISI-NO-REK-BCA",
+        holder: "JURAGAN STORE",
+        color: "#005CAA",
+        note: "Buka m-BCA / KlikBCA / ATM → Transfer ke Rekening BCA di atas sesuai nominal."
+      },
+      BRI: {
+        label: "Bank BRI",
+        type: "bank",
+        number: "ISI-NO-REK-BRI",
+        holder: "JURAGAN STORE",
+        color: "#00529C",
+        note: "Buka BRImo / ATM BRI → Transfer ke Rekening BRI di atas sesuai nominal."
+      },
+      Mandiri: {
+        label: "Bank Mandiri",
+        type: "bank",
+        number: "1100023746396",
+        holder: "Muhammad Rizky",
+        color: "#003D79",
+        note: "Buka Livin' by Mandiri / ATM → Transfer ke Rekening Mandiri di atas sesuai nominal."
+      },
+      BNI: {
+        label: "Bank BNI",
+        type: "bank",
+        number: "ISI-NO-REK-BNI",
+        holder: "JURAGAN STORE",
+        color: "#F15A22",
+        note: "Buka BNI Mobile / wondr / ATM → Transfer ke Rekening BNI di atas sesuai nominal."
+      }
+    },
+    "higgs-domino": {
+      DANA: {
+        label: "DANA",
+        type: "ewallet",
+        number: "0857-8307-5805", // ganti dengan nomor DANA khusus Higgs Domino
+        holder: "Muhammad Rizky",
+        color: "#118EEA",
+        note: "Buka aplikasi DANA → Kirim → Masukkan nomor di atas & transfer sesuai nominal."
+      },
+      OVO: {
+        label: "OVO",
+        type: "ewallet",
+        number: "0851-2321-5626", // ganti dengan nomor OVO khusus Higgs Domino
+        holder: "JURAGAN STORE",
+        color: "#4C3494",
+        note: "Buka aplikasi OVO → Transfer → Ke Sesama OVO → Masukkan nomor & nominal pas."
+      },
+      GoPay: {
+        label: "GoPay",
+        type: "ewallet",
+        number: "0857-8307-5805", // ganti dengan nomor GoPay khusus Higgs Domino
+        holder: "Muhammad Rizky",
+        color: "#00AED6",
+        note: "Buka aplikasi Gojek/GoPay → Bayar/Kirim → Masukkan nomor & nominal pas."
+      },
+      ShopeePay: {
+        label: "ShopeePay",
+        type: "ewallet",
+        number: "0851-2321-5626", // ganti dengan nomor ShopeePay khusus Higgs Domino
+        holder: "JURAGAN STORE",
+        color: "#EE4D2D",
+        note: "Buka aplikasi Shopee → ShopeePay → Transfer ke Kontak/Nomor → Masukkan nominal pas."
+      },
+      BCA: {
+        label: "Bank BCA",
+        type: "bank",
+        number: "ISI-NO-REK-BCA",
+        holder: "JURAGAN STORE",
+        color: "#005CAA",
+        note: "Buka m-BCA / KlikBCA / ATM → Transfer ke Rekening BCA di atas sesuai nominal."
+      },
+      BRI: {
+        label: "Bank BRI",
+        type: "bank",
+        number: "ISI-NO-REK-BRI",
+        holder: "JURAGAN STORE",
+        color: "#00529C",
+        note: "Buka BRImo / ATM BRI → Transfer ke Rekening BRI di atas sesuai nominal."
+      },
+      Mandiri: {
+        label: "Bank Mandiri",
+        type: "bank",
+        number: "1100023746396", // ganti dengan rekening Mandiri khusus Higgs Domino
+        holder: "Muhammad Rizky",
+        color: "#003D79",
+        note: "Buka Livin' by Mandiri / ATM → Transfer ke Rekening Mandiri di atas sesuai nominal."
+      },
+      BNI: {
+        label: "Bank BNI",
+        type: "bank",
+        number: "ISI-NO-REK-BNI",
+        holder: "JURAGAN STORE",
+        color: "#F15A22",
+        note: "Buka BNI Mobile / wondr / ATM → Transfer ke Rekening BNI di atas sesuai nominal."
+      }
     }
   }
 };

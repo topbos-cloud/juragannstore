@@ -2,6 +2,7 @@
   var CONFIG = window.JURAGAN_CONFIG;
   var PACKAGES = window.JURAGAN_PACKAGES;
   var QRIS = CONFIG.qris;
+  var QRIS_BY_GAME = CONFIG.qrisByGame || {};
   var WA_CONFIG = CONFIG.wa;
   var WA_RESMI = CONFIG.waResmi || WA_CONFIG;
   var WA_ADMINS = CONFIG.waAdmins || {};
@@ -10,19 +11,34 @@
   var PAYMENT_METHODS = CONFIG.paymentMethods;
   var PAYMENT_BANKS = CONFIG.paymentBanks || [];
   var PAYMENT_ACCOUNTS = CONFIG.paymentAccounts || {};
+  var PAYMENT_ACCOUNTS_BY_GAME = CONFIG.paymentAccountsByGame || {};
 
-  function resolvePaymentAccount(methodStr) {
+  function getQrisConfig(gameKeyOrName) {
+    var k = resolveGameKey(gameKeyOrName);
+    if (k && QRIS_BY_GAME[k]) {
+      return QRIS_BY_GAME[k];
+    }
+    return QRIS;
+  }
+
+  function resolvePaymentAccount(methodStr, gameKeyOrName) {
     var s = String(methodStr || "").trim();
     var upper = s.toUpperCase();
     if (upper === "QRIS" || upper.indexOf("QRIS") !== -1) return null;
-    if (PAYMENT_ACCOUNTS[s]) return PAYMENT_ACCOUNTS[s];
-    var keys = Object.keys(PAYMENT_ACCOUNTS);
-    for (var i = 0; i < keys.length; i++) {
-      if (upper.indexOf(keys[i].toUpperCase()) !== -1) {
-        return PAYMENT_ACCOUNTS[keys[i]];
+    var k = resolveGameKey(gameKeyOrName);
+    var gameAccounts = (k && PAYMENT_ACCOUNTS_BY_GAME[k]) ? PAYMENT_ACCOUNTS_BY_GAME[k] : null;
+    var lookup = function (map) {
+      if (!map) return null;
+      if (map[s]) return map[s];
+      var keys = Object.keys(map);
+      for (var i = 0; i < keys.length; i++) {
+        if (upper.indexOf(keys[i].toUpperCase()) !== -1) {
+          return map[keys[i]];
+        }
       }
-    }
-    return null;
+      return null;
+    };
+    return lookup(gameAccounts) || lookup(PAYMENT_ACCOUNTS);
   }
 
   function parseAmountDigits(priceStr) {
@@ -277,16 +293,17 @@
     }
   }
 
-  function buildStaticQrisCard() {
+  function buildStaticQrisCard(gameKeyOrName) {
+    var activeQris = getQrisConfig(gameKeyOrName);
     return (
       '<div class="tb-qris-static-wrap">' +
-        '<img src="' + escapeHtml(QRIS.image) + '" alt="QRIS Resmi ' + escapeHtml(QRIS.merchantName) + '" class="tb-qris-static-img">' +
+        '<img src="' + escapeHtml(activeQris.image) + '" alt="QRIS Resmi ' + escapeHtml(activeQris.merchantName) + '" class="tb-qris-static-img">' +
       '</div>' +
       '<div style="font-size:12px;color:var(--tb-muted);margin-top:10px;">' +
-        escapeHtml(QRIS.merchantName) + ' &bull; NMID: <b>' + escapeHtml(QRIS.nmid) + '</b>' +
+        escapeHtml(activeQris.merchantName) + ' &bull; NMID: <b>' + escapeHtml(activeQris.nmid) + '</b>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;">' +
-        '<a href="' + escapeHtml(QRIS.image) + '" download="' + escapeHtml(QRIS.downloadName) + '" class="tb-btn tb-btn-secondary" style="padding:9px 16px;font-size:12px;">' +
+        '<a href="' + escapeHtml(activeQris.image) + '" download="' + escapeHtml(activeQris.downloadName) + '" class="tb-btn tb-btn-secondary" style="padding:9px 16px;font-size:12px;">' +
           '<i class="bi bi-download"></i> Unduh Gambar QRIS' +
         '</a>' +
       '</div>'
@@ -651,8 +668,33 @@
       search: "",
       selectedPkg: pkgList[0],
       paymentMethod: PAYMENT_METHODS[0].id,
-      selectedBank: PAYMENT_BANKS[0] ? PAYMENT_BANKS[0].id : "BCA"
+      selectedBank: PAYMENT_BANKS[0] ? PAYMENT_BANKS[0].id : "BCA",
+      playerCheck: null // { status: "loading"|"valid"|"invalid"|"info"|"error", message: "", nickname: "" }
     };
+
+    function renderPlayerCheckHtml() {
+      var chk = state.playerCheck;
+      if (!chk || !chk.message) return "";
+      var colorMap = {
+        loading: "#CBD5E1",
+        valid: "#6EE7B7",
+        invalid: "#FCA5A5",
+        info: "#93C5FD",
+        error: "#FCD34D"
+      };
+      var iconMap = {
+        loading: "bi-hourglass-split",
+        valid: "bi-check-circle-fill",
+        invalid: "bi-x-circle-fill",
+        info: "bi-info-circle-fill",
+        error: "bi-exclamation-triangle-fill"
+      };
+      var col = colorMap[chk.status] || "#CBD5E1";
+      var ico = iconMap[chk.status] || "bi-info-circle-fill";
+      return '<div style="margin-top:6px;font-size:12px;color:' + col + ';display:flex;align-items:center;gap:6px;">' +
+        '<i class="bi ' + ico + '"></i><span>' + escapeHtml(chk.message) + '</span>' +
+      '</div>';
+    }
 
     function getDisplayPaymentMethod() {
       if (state.paymentMethod === "BANK") {
@@ -721,7 +763,11 @@
               '<div class="tb-form-grid">' +
                 '<div class="tb-field">' +
                   '<label class="tb-label" for="tbPlayerId">ID Pengguna ' + escapeHtml(game.name) + '</label>' +
-                  '<input type="text" id="tbPlayerId" class="tb-input" placeholder="Masukkan ID Pengguna" value="' + escapeHtml(state.playerId) + '">' +
+                  '<div style="display:flex;gap:8px;align-items:stretch;">' +
+                    '<input type="text" id="tbPlayerId" class="tb-input" inputmode="numeric" placeholder="Masukkan ID Pengguna" value="' + escapeHtml(state.playerId) + '" style="flex:1;min-width:0;">' +
+                    '<button type="button" id="tbCheckIdBtn" class="tb-btn tb-btn-secondary" style="white-space:nowrap;padding:0 14px;font-size:13px;"><i class="bi bi-search"></i> Cek ID</button>' +
+                  '</div>' +
+                  '<div id="tbPlayerCheckStatus">' + renderPlayerCheckHtml() + '</div>' +
                 '</div>' +
                 '<div class="tb-field">' +
                   '<label class="tb-label" for="tbPhone">Nomor WhatsApp</label>' +
@@ -802,14 +848,90 @@
 
     function bindTopUpEvents() {
       var pidEl = document.getElementById("tbPlayerId");
+      var checkIdBtn = document.getElementById("tbCheckIdBtn");
       var phoneEl = document.getElementById("tbPhone");
       var searchEl = document.getElementById("tbPkgSearch");
 
+      function updateCheckStatusDom() {
+        var el = document.getElementById("tbPlayerCheckStatus");
+        if (el) el.innerHTML = renderPlayerCheckHtml();
+      }
+
       pidEl.addEventListener("input", function () {
         state.playerId = pidEl.value.trim();
+        state.playerCheck = null;
+        updateCheckStatusDom();
         var sumPid = document.getElementById("tbSumPid");
         if (sumPid) sumPid.textContent = state.playerId || "-";
       });
+
+      if (checkIdBtn) {
+        checkIdBtn.addEventListener("click", function () {
+          var uid = pidEl.value.trim();
+          state.playerId = uid;
+          if (!/^[0-9]{1,20}$/.test(uid)) {
+            state.playerCheck = { status: "invalid", message: "ID harus berupa angka (minimal 1 digit).", nickname: "" };
+            updateCheckStatusDom();
+            return;
+          }
+
+          var requestedUid = uid;
+          state.playerCheck = { status: "loading", message: "Mengecek ID " + uid + "...", nickname: "" };
+          updateCheckStatusDom();
+          checkIdBtn.disabled = true;
+
+          var endpoint = "/api/check-account?game=" + encodeURIComponent(gameKey) + "&userId=" + encodeURIComponent(uid);
+          fetch(endpoint, { method: "GET", headers: { Accept: "application/json" } })
+            .then(function (res) {
+              return res.json().catch(function () { return {}; }).then(function (data) {
+                return { status: res.status, ok: res.ok, data: data };
+              });
+            })
+            .then(function (result) {
+              if (state.playerId !== requestedUid) return;
+              var d = result.data || {};
+              if (result.status === 501) {
+                state.playerCheck = {
+                  status: "info",
+                  message: "Cek ID otomatis belum aktif untuk " + game.name + " — pastikan ID sudah benar sebelum bayar.",
+                  nickname: ""
+                };
+              } else if (result.ok && d.ok && d.valid === true) {
+                var nickText = d.nickname ? " (" + d.nickname + ")" : "";
+                state.playerCheck = {
+                  status: "valid",
+                  message: "ID terverifikasi" + nickText,
+                  nickname: d.nickname || ""
+                };
+              } else if (result.ok && d.ok && d.valid === false) {
+                state.playerCheck = {
+                  status: "invalid",
+                  message: d.message || "ID tidak ditemukan atau tidak valid.",
+                  nickname: ""
+                };
+              } else {
+                state.playerCheck = {
+                  status: "error",
+                  message: d.error || "Gagal mengecek ID saat ini. Anda tetap bisa lanjut transaksi.",
+                  nickname: ""
+                };
+              }
+              updateCheckStatusDom();
+            })
+            .catch(function () {
+              if (state.playerId !== requestedUid) return;
+              state.playerCheck = {
+                status: "error",
+                message: "Tidak dapat menghubungi server cek ID. Pastikan ID sudah benar.",
+                nickname: ""
+              };
+              updateCheckStatusDom();
+            })
+            .finally(function () {
+              checkIdBtn.disabled = false;
+            });
+        });
+      }
 
       phoneEl.addEventListener("input", function () {
         state.phone = phoneEl.value.trim();
@@ -1386,8 +1508,9 @@
     }
 
     var txAdmin = getAdminConfig(tx.game);
-    updateFloatingWa(resolveGameKey(tx.game));
-    var payAccount = resolvePaymentAccount(tx.payment_method);
+    var txGameKey = resolveGameKey(tx.game);
+    updateFloatingWa(txGameKey);
+    var payAccount = resolvePaymentAccount(tx.payment_method, tx.game);
     var amountDigits = parseAmountDigits(tx.total_price || tx.price);
     var isWaitingFirstPrompt = tx.paymentStarted === false && tx.status === "Menunggu Pembayaran";
 
@@ -1421,7 +1544,7 @@
                 : '') +
             '</div>' +
             (isPlaceholder
-              ? '<div class="tb-pay-placeholder-warn"><i class="bi bi-exclamation-triangle-fill"></i> Nomor rekening <b>' + escapeHtml(payAccount.label) + '</b> belum diisi di <code>js/config.js</code> (<code>paymentAccounts.' + escapeHtml(payAccount.label.replace(/^Bank\s+/i, "")) + '.number</code>). Silakan hubungi Admin atau bayar via QRIS.</div>'
+              ? '<div class="tb-pay-placeholder-warn"><i class="bi bi-exclamation-triangle-fill"></i> Nomor rekening <b>' + escapeHtml(payAccount.label) + '</b> belum diisi di <code>js/config.js</code> (<code>paymentAccountsByGame.' + escapeHtml(txGameKey || "royal-dream") + '.' + escapeHtml(payAccount.label.replace(/^Bank\s+/i, "")) + '.number</code>). Silakan hubungi Admin atau bayar via QRIS.</div>'
               : '') +
             '<div class="tb-pay-amount-box">' +
               '<div>' +
@@ -1442,13 +1565,13 @@
               '</div>' +
               '<button type="button" class="tb-copy-btn" id="tbCopyPayAmtBtn"><i class="bi bi-copy"></i> Salin Nominal</button>' +
             '</div>' +
-            buildStaticQrisCard() +
+            buildStaticQrisCard(tx.game) +
           '</div>';
       }
 
       appRoot.innerHTML =
         '<div class="tb-pay-auto-wrap">' +
-          '<a href="#' + escapeHtml(resolveGameKey(tx.game) || "royal-dream") + '" class="tb-back-link" style="justify-self:start;"><i class="bi bi-arrow-left"></i> Kembali ke Menu Top Up</a>' +
+          '<a href="#' + escapeHtml(txGameKey || "royal-dream") + '" class="tb-back-link" style="justify-self:start;"><i class="bi bi-arrow-left"></i> Kembali ke Menu Top Up</a>' +
           '<div class="tb-card">' +
             '<div class="tb-pay-auto-head">' +
               '<div>' +
@@ -1485,7 +1608,11 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
       document.getElementById("tbShowQrisAltBtn").addEventListener("click", function () {
-        updateTransactionLocal(tx.invoice, { paymentStarted: true });
+        if (payAccount) {
+          updateTransactionLocal(tx.invoice, { payment_method: "QRIS", paymentStarted: false });
+        } else {
+          updateTransactionLocal(tx.invoice, { paymentStarted: true });
+        }
         renderPembayaran();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
@@ -1494,12 +1621,16 @@
       return;
     }
 
+    var canReopenPay = tx.status === "Menunggu Pembayaran";
+
     appRoot.innerHTML =
-      '<div style="max-width:920px;margin:0 auto 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+      '<div style="max-width:560px;margin:0 auto 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
         '<a href="#transaksi" class="tb-back-link"><i class="bi bi-arrow-left"></i> Lihat Riwayat Transaksi</a>' +
-        '<button type="button" id="tbReopenPayPromptBtn" class="tb-back-link" style="cursor:pointer;"><i class="bi bi-credit-card"></i> Lihat Ulang Instruksi Pembayaran</button>' +
+        (canReopenPay
+          ? '<button type="button" id="tbReopenPayPromptBtn" class="tb-back-link" style="cursor:pointer;"><i class="bi bi-credit-card"></i> Lihat Ulang Instruksi Pembayaran</button>'
+          : '') +
       '</div>' +
-      '<div class="tb-payment-grid">' +
+      '<div style="max-width:560px;margin:0 auto;">' +
         '<div class="tb-card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">' +
             '<div>' +
@@ -1525,21 +1656,12 @@
             '<button type="button" id="tbPayDoneBtn" class="tb-btn tb-btn-emerald" style="width:100%;"><i class="bi bi-whatsapp"></i> Saya Sudah Bayar &mdash; Konfirmasi ke ' + escapeHtml(txAdmin.label) + '</button>' +
           '</div>' +
         '</div>' +
-
-        '<div class="tb-card" style="display:flex;flex-direction:column;align-items:center;text-align:center;">' +
-          '<h3 style="margin:0 0 6px;font-family:\'Space Grotesk\',sans-serif;font-size:18px;">Scan QRIS Resmi</h3>' +
-          '<p style="margin:0 0 16px;font-size:12px;color:var(--tb-muted);">Mendukung GoPay, DANA, OVO, ShopeePay, BCA, Mandiri, BNI, BRI, dan bank lainnya</p>' +
-          buildStaticQrisCard() +
-        '</div>' +
       '</div>';
 
     var reopenBtn = document.getElementById("tbReopenPayPromptBtn");
     if (reopenBtn) {
       reopenBtn.addEventListener("click", function () {
-        updateTransactionLocal(tx.invoice, { paymentStarted: false, status: tx.status === "Menunggu Pembayaran" ? "Menunggu Pembayaran" : tx.status });
-        if (tx.status !== "Menunggu Pembayaran") {
-          updateTransactionLocal(tx.invoice, { status: "Menunggu Pembayaran", statusClass: "is-warning" });
-        }
+        updateTransactionLocal(tx.invoice, { paymentStarted: false, status: "Menunggu Pembayaran", statusClass: "is-warning" });
         renderPembayaran();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
@@ -1582,6 +1704,8 @@
       var st = document.getElementById("tbPayStatus");
       st.textContent = "Menunggu Konfirmasi Admin";
       st.className = "tb-status-pill is-info";
+      var reopenEl = document.getElementById("tbReopenPayPromptBtn");
+      if (reopenEl) reopenEl.remove();
       notifyTelegram("topup_payment_claimed", tx);
 
       var waConfirmUrl = getWaUrl(
